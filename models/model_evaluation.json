@@ -1,75 +1,116 @@
 {
-  "trained_at": "2026-06-12T22:55:14.582059",
+  "trained_at": "2026-07-03T00:24:58.182123",
   "n_train": 493056,
   "n_test": 123264,
-  "n_features": 29,
+  "n_features": 41,
   "labels": {
     "label_flood": {
-      "auc": 0.995,
-      "pos_rate": 0.1,
-      "pred_rate": 0.0
+      "auc": 0.994,
+      "pos_rate": 0.1
     },
     "label_pothole_worsen": {
-      "auc": 0.999,
-      "pos_rate": 0.1,
-      "pred_rate": 0.1
+      "auc": 0.994,
+      "pos_rate": 0.0
     },
     "label_sewage_overflow": {
-      "auc": 0.999,
-      "pos_rate": 0.1,
-      "pred_rate": 0.0
+      "auc": 0.998,
+      "pos_rate": 0.1
     },
     "label_garbage_flood": {
-      "auc": 0.999,
-      "pos_rate": 0.1,
-      "pred_rate": 0.0
+      "auc": 0.991,
+      "pos_rate": 0.1
     },
     "label_elec_hazard": {
-      "auc": 0.999,
-      "pos_rate": 0.0,
-      "pred_rate": 0.0
+      "auc": 0.995,
+      "pos_rate": 0.0
+    },
+    "label_fire": {
+      "auc": 0.993,
+      "pos_rate": 0.1
     }
   },
   "top_features": [
     {
-      "feature": "open_pothole",
-      "importance": 0.1479
-    },
-    {
       "feature": "open_garbage",
-      "importance": 0.1085
-    },
-    {
-      "feature": "open_water",
-      "importance": 0.1018
+      "importance": 0.0926
     },
     {
       "feature": "open_sewage",
-      "importance": 0.0957
+      "importance": 0.0872
+    },
+    {
+      "feature": "open_pothole",
+      "importance": 0.0798
     },
     {
       "feature": "open_elec",
-      "importance": 0.0884
+      "importance": 0.0662
+    },
+    {
+      "feature": "open_water",
+      "importance": 0.0632
     },
     {
       "feature": "rain_3h",
-      "importance": 0.0614
-    },
-    {
-      "feature": "rain_6h",
-      "importance": 0.0443
+      "importance": 0.061
     },
     {
       "feature": "infra_age",
-      "importance": 0.0314
+      "importance": 0.0505
+    },
+    {
+      "feature": "road_age",
+      "importance": 0.0397
+    },
+    {
+      "feature": "month",
+      "importance": 0.0371
+    },
+    {
+      "feature": "pop",
+      "importance": 0.0352
+    }
+  ],
+  "fire_top_features": [
+    {
+      "feature": "open_elec",
+      "importance": 0.1623
+    },
+    {
+      "feature": "open_pothole",
+      "importance": 0.0929
+    },
+    {
+      "feature": "open_sewage",
+      "importance": 0.079
+    },
+    {
+      "feature": "infra_age",
+      "importance": 0.0559
+    },
+    {
+      "feature": "road_age",
+      "importance": 0.0504
+    },
+    {
+      "feature": "month",
+      "importance": 0.0453
+    },
+    {
+      "feature": "pop",
+      "importance": 0.0423
+    },
+    {
+      "feature": "area_enc",
+      "importance": 0.0409
     },
     {
       "feature": "drain",
-      "importance": 0.0303
+      "importance": 0.0366
     },
     {
-      "feature": "rain_24h",
-      "importance": 0.0294
+      "feature": "temp",
+      "importance": 0.0338
     }
   ]
 }

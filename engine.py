@@ -152,7 +152,101 @@ LABELS = [
     'label_sewage_overflow',
     'label_garbage_flood',
     'label_elec_hazard',
+    'label_fire',
 ]
+
+# ── FIRE RISK: keywords + per-area fuel/petrol/power metadata ──
+_FIRE_SPARK_KW = {'spark','short circuit','short-circuit','naked wire','exposed wire',
+    'broken wire','dangling wire','wire down','wire snap','transformer burst',
+    'transformer blast','capacitor blast','arc flash','explod','blast','pit'}
+_FIRE_DIRECT_KW = {'fire','smoke','burning','blaze','flame','ablaze','ignit'}
+_FIRE_BURN_KW = {'garbage burn','waste burn','open burn','crop burn','bonfire',
+    'cigarette','bidi','campfire','cracker'}
+_FIRE_FUEL_KW = {'petrol','diesel','lpg','gas cylinder','cylinder','fuel','kerosene','chemical'}
+
+# (fuel_load 0-3, forest_prox 0-1, petrol_risk 0-1)  — defaults to (1,0.15,0.3)
+WILDFIRE_META = {
+    'Chandni Chowk':(2,0.1,0.8),'Jama Masjid':(3,0.1,0.7),'Paharganj':(2,0.1,0.6),
+    'Kashmere Gate':(2,0.2,0.5),'Karol Bagh':(2,0.1,0.5),'Daryaganj':(2,0.1,0.5),
+    'Okhla':(2,0.2,0.9),'Wazirpur':(2,0.1,0.6),'Bawana':(2,0.1,0.7),
+    'Hauz Khas':(3,0.7,0.2),'Mehrauli':(3,0.7,0.4),'Vasant Vihar':(3,0.8,0.2),
+    'Vasant Kunj':(3,0.8,0.2),'Saket':(2,0.6,0.3),'Chhatarpur':(3,0.7,0.3),
+    'Nizamuddin':(2,0.3,0.5),'Shahdara':(2,0.1,0.5),'Gandhi Nagar':(2,0.1,0.5),
+    'Laxmi Nagar':(2,0.1,0.4),'Defence Colony':(2,0.5,0.2),'RK Puram':(2,0.6,0.2),
+    'Malviya Nagar':(2,0.5,0.3),'Tughlakabad':(2,0.3,0.4),
+}
+_DEF_WF = (1, 0.15, 0.3)
+
+
+def _score_fire(area_name, meta, weather, area_issues, eff_temp, eff_gust):
+    """
+    Rule-based fire risk 0-100 with CAUSE prediction.
+    Works even in clear/partly-cloudy weather — dry heat + old wiring + fuel = risk.
+    Returns (score, cause_list).
+    """
+    import time as _t
+    fuel, forest, petrol = WILDFIRE_META.get(area_name, _DEF_WF)
+    rain  = weather.get('curr_rain', 0)
+    humid = weather.get('curr_humid', 60)
+    temp  = eff_temp
+    gust  = eff_gust
+    infra = meta.get('infra_age', 1)
+    now   = _t.time()
+
+    # Rain suppresses fire
+    if rain >= 5:
+        return 0, []
+    rain_damp = 0.4 if rain >= 2 else 1.0
+
+    spark = fire_rep = burn = fuel_haz = recent_elec = 0
+    for i in area_issues:
+        d = str(i.get('description','')).lower(); tag = str(i.get('tag','')).lower()
+        if tag in ('electricity','streetlight') or any(k in d for k in _FIRE_SPARK_KW): spark += 1
+        if tag == 'fire' or any(k in d for k in _FIRE_DIRECT_KW): fire_rep += 1
+        if any(k in d for k in _FIRE_BURN_KW): burn += 1
+        if any(k in d for k in _FIRE_FUEL_KW): fuel_haz += 1
+        if tag == 'electricity' and (now - float(i.get('timestamp') or 0)) < 21600: recent_elec += 1
+
+    score = 0; causes = []
+    heat = temp >= 40
+
+    if fire_rep:
+        score = max(score, 65 + fuel*5); causes.append('Active fire/smoke report')
+    if heat and spark:
+        score = max(score, 90); causes.append('Heatwave + exposed/broken wire')
+    elif spark and temp >= 38:
+        score = max(score, 72); causes.append('Electrical spark risk in high heat')
+    elif spark:
+        score = max(score, 52); causes.append('Exposed wiring / spark hazard')
+    if heat and burn:
+        score = max(score, 78); causes.append('Open burning during heatwave')
+    elif burn:
+        score = max(score, 45); causes.append('Open/garbage burning reported')
+    if fuel_haz and (spark or recent_elec >= 2):
+        score = max(score, 88); causes.append('Fuel/LPG near electrical fault')
+    elif fuel_haz and heat:
+        score = max(score, 60); causes.append('Fuel store in extreme heat')
+    if temp >= 44 and humid < 25:
+        score = max(score, 68 + fuel*4); causes.append(f'Extreme dry heat {round(temp)}°C, {round(humid)}% RH')
+    elif temp >= 40 and humid < 30:
+        score = max(score, 50 + fuel*4); causes.append(f'Dry heatwave {round(temp)}°C')
+    if gust > 40 and (temp >= 38 or forest > 0.5):
+        score = max(score, 55 + fuel*3); causes.append('High wind + dry vegetation')
+    # Baseline dry-season cause even when "clear" — this is the key fix
+    if not causes:
+        if temp >= 42:
+            score = max(score, 30 + fuel*5); causes.append('Heat-stressed grid & dry conditions')
+        elif temp >= 38 and humid < 35:
+            score = max(score, 18 + fuel*4); causes.append('Warm dry conditions raise ignition risk')
+        elif fuel >= 2:
+            score = max(score, 8 + fuel*3); causes.append('Dense fuel load — monitor in dry spells')
+
+    if recent_elec >= 3 and score > 0:
+        score += 12; causes.append('Spike in electrical complaints')
+    score = int(score * rain_damp)
+    if humid > 70: score = int(score * 0.5)
+
+    return min(100, max(0, score)), causes[:4]
 
 LABEL_DISPLAY = {
     'label_flood':           {'icon': '🌊', 'name': 'Waterlogging',      'dept': 'DJB + PWD',       'color': '#1565c0'},
@@ -160,6 +254,7 @@ LABEL_DISPLAY = {
     'label_sewage_overflow': {'icon': '🚨', 'name': 'Sewage Overflow',   'dept': 'DJB',             'color': '#6a1b9a'},
     'label_garbage_flood':   {'icon': '🗑',  'name': 'Garbage Flooding',  'dept': 'MCD Sanitation',  'color': '#2e7d32'},
     'label_elec_hazard':     {'icon': '⚡', 'name': 'Electrical Hazard', 'dept': 'DISCOM',          'color': '#e65100'},
+    'label_fire':            {'icon': '🔥', 'name': 'Fire Risk',         'dept': 'Delhi Fire Service', 'color': '#d32029'},
 }
 
 
@@ -522,8 +617,8 @@ def _parse_weatherapi(raw):
     else:                       forecast_intensity = 0.2
 
     weather_coming = (
-        max_3h_rain > 2 or thunder_soon or
-        max_temp_24h >= 40 or max_gust_24h >= 40
+        max_3h_rain > 0.5 or thunder_soon or
+        max_temp_24h >= 38 or max_gust_24h >= 35
     )
 
     # Forecast summary
@@ -693,8 +788,8 @@ def _parse_openmeteo(data):
     else:                       forecast_intensity = 0.2
 
     weather_coming = (
-        max_3h_rain > 2 or thunder_soon or
-        max_temp_24h >= 40 or max_gust_24h >= 40
+        max_3h_rain > 0.5 or thunder_soon or
+        max_temp_24h >= 38 or max_gust_24h >= 35
     )
 
     if thunder_soon and thunder_time:
@@ -847,7 +942,7 @@ def score_area(area_name, meta, weather, open_issues):
     eff_gust    = weather.get('max_gust_24h', weather['curr_gust'])    if using_forecast else weather['curr_gust']
     eff_thunder = weather.get('thunder_soon', False)                   if using_forecast else weather.get('thunder_now', False)
     eff_wi      = weather.get('forecast_intensity', 0.2)               if using_forecast else weather.get('weather_intensity', 0.3)
-    eff_code    = (63 if eff_rain > 5 else 51)                         if using_forecast else weather['curr_code']
+    eff_code    = (63 if eff_rain > 5 else 51)                                          if using_forecast else weather.get('curr_code', 1)
 
     scores = {}
     if _load_model():
@@ -912,6 +1007,20 @@ def score_area(area_name, meta, weather, open_issues):
                 'upvote_momentum': min(upvote_mom, 200),                 # NEW (capped)
                 'complaint_vel': complaint_vel,
                 'complaint_vel_24h': complaint_vel_24h,                  # NEW
+
+                # ── FIRE FEATURES (retrained model expects these 12) ──
+                'apparent_temp':   eff_temp + (weather.get('curr_humid', 60) - 50) * 0.02,
+                'solar_rad':       max(0, (eff_temp - 15) * 20),
+                'soil_moisture':   max(0.02, 0.5 - weather.get('rain_24h', 0) * 0.02),
+                'consec_dry_days': 0 if weather.get('rain_24h', 0) > 1 else 3,
+                'drought_index':   min(1.0, max(0.0, (40 - weather.get('rain_24h', 0)) / 40)),
+                'fuel_load':       WILDFIRE_META.get(area_name, _DEF_WF)[0] / 3.0,
+                'forest_prox':     WILDFIRE_META.get(area_name, _DEF_WF)[1],
+                'agri_prox':       0.1,
+                'power_dist':      min(1.0, meta.get('infra_age', 1) / 3.0),
+                'petrol_risk':     WILDFIRE_META.get(area_name, _DEF_WF)[2],
+                'heat_flag':       int(eff_temp >= 40),
+                'fire_weather':    int(eff_temp >= 38 and weather.get('curr_humid', 60) < 35 and eff_gust > 20),
             }
 
             fd    = pd.DataFrame([row])[_features]
@@ -971,8 +1080,18 @@ def score_area(area_name, meta, weather, open_issues):
                 scores.get('label_pothole_worsen', 0) * (1 + (heat_mult - 1) * 0.4)
             ))
 
-    overall_risk = round(sum(scores.values()) / max(len(scores), 1))
+    # ── FIRE RISK + CAUSE PREDICTION (always runs, even in clear weather) ──
+    fire_score, fire_causes = _score_fire(area_name, meta, weather, area_issues, eff_temp, eff_gust)
+    scores['label_fire'] = fire_score
 
+    # Nearest fire stations for this area (for the wildfire dashboard)
+    try:
+        from fire_stations import nearest_stations
+        fire_stns = nearest_stations(meta['lat'], meta['lng'], 3)
+    except Exception:
+        fire_stns = []
+
+    overall_risk = round(sum(scores.values()) / max(len(scores), 1))
     top_risk    = max(scores, key=scores.get) if scores else 'label_flood'
     top_score   = scores.get(top_risk, 0)
     tti_base    = max(0, 60 - overall_risk)
@@ -993,6 +1112,9 @@ def score_area(area_name, meta, weather, open_issues):
         'issue_ids':          [str(i.get('id', '')) for i in area_issues[:5]],
         'drain_quality':      drain_labels.get(meta['drain'], 'Unknown'),
         'zone':               meta.get('zone', 'CENTRE'),
+        'fire_score':         fire_score,
+        'fire_causes':        fire_causes,
+        'fire_stations':      fire_stns,
         'affected_issues':    [
             {
                 'id':         str(i.get('id', '')),

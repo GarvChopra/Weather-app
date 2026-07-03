@@ -28,17 +28,30 @@
     "open_pothole",
     "open_garbage",
     "open_elec",
-    "complaint_vel"
+    "complaint_vel",
+    "apparent_temp",
+    "solar_rad",
+    "soil_moisture",
+    "consec_dry_days",
+    "drought_index",
+    "fuel_load",
+    "forest_prox",
+    "agri_prox",
+    "power_dist",
+    "petrol_risk",
+    "heat_flag",
+    "fire_weather"
   ],
   "labels": [
     "label_flood",
     "label_pothole_worsen",
     "label_sewage_overflow",
     "label_garbage_flood",
-    "label_elec_hazard"
+    "label_elec_hazard",
+    "label_fire"
   ],
-  "version": "3.1",
+  "version": "4.0",
   "type": "MultiOutputXGBoost",
-  "trained_on": "Open-Meteo historical Delhi 2019-2024 + AreaPulse issues",
-  "trained_at": "2026-06-12T22:55:14.917524"
+  "trained_on": "Open-Meteo Delhi 2019-2024 + AreaPulse issues + fire risk labels",
+  "trained_at": "2026-07-03T00:24:58.748857"
 }

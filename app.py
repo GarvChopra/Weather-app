@@ -18,6 +18,7 @@ from flask import Flask, render_template, jsonify, request, session, redirect, u
 from dotenv import load_dotenv
 from io import BytesIO
 from datetime import datetime
+from fire_stations import FIRE_STATIONS, nearest_stations, FIRE_CONTROL_ROOM
 
 load_dotenv()
 
@@ -52,7 +53,18 @@ MOCK_ISSUES = [
     {'id':14, 'area':'Mukherjee Nagar', 'tag':'noise',       'severity':'low',    'status':'open',       'description':'Construction noise after 10pm',          'timestamp': time.time() - 7200},
     {'id':15, 'area':'Okhla',           'tag':'garbage',     'severity':'high',   'status':'escalated',  'description':'Industrial waste dumped illegally',      'timestamp': time.time() - 3600},
 ]
-
+MOCK_ISSUES = MOCK_ISSUES + [
+    {'id':16,'area':'Chandni Chowk','tag':'electricity','severity':'high','status':'open',
+     'description':'Naked wire hanging from pole near transformer, sparks visible','timestamp':time.time()-1800},
+    {'id':17,'area':'Okhla','tag':'fire','severity':'high','status':'open',
+     'description':'Smoke coming from garbage dump near petrol pump, burning plastic','timestamp':time.time()-900},
+    {'id':18,'area':'Mehrauli','tag':'garbage','severity':'medium','status':'open',
+     'description':'Garbage burning near forest edge, wind spreading smoke','timestamp':time.time()-3600},
+    {'id':19,'area':'Wazirpur','tag':'electricity','severity':'high','status':'open',
+     'description':'Transformer blast, sparks near LPG storage','timestamp':time.time()-600},
+    {'id':20,'area':'Paharganj','tag':'electricity','severity':'high','status':'open',
+     'description':'Short circuit, broken wire exposed near fuel cylinders','timestamp':time.time()-2700},
+]
 # ── CACHE ─────────────────────────────────────────────────────
 # Per-officer cache: keys are "lat,lng:rain_override" strings
 # 'default' key used by /api/predict (non-location route)
@@ -97,10 +109,18 @@ GOV_ACCOUNTS = {
         'area':      'Chandni Chowk',
         'lat':        28.6507,
         'lng':        77.2334,
+    
     },
 }
 
-
+@app.route('/api/fire-stations', methods=['GET','POST'])
+def fire_stations_api():
+    data = request.get_json(silent=True) or {}
+    lat, lng = data.get('lat'), data.get('lng')
+    if lat is not None and lng is not None:
+        return jsonify({'control_room':FIRE_CONTROL_ROOM,
+                        'nearest':nearest_stations(float(lat),float(lng),5)})
+    return jsonify({'control_room':FIRE_CONTROL_ROOM,'stations':FIRE_STATIONS})
 # ── HELPERS ───────────────────────────────────────────────────
 def _get_issues():
     """Return issues from Postgres if available, else mock data."""

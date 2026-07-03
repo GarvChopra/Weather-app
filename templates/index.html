@@ -3,1543 +3,1133 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>AreaPulse CivicAlert — Delhi</title>
+<title>AreaPulse CivicAlert</title>
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css"/>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
-<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
 <style>
-*{box-sizing:border-box;margin:0;padding:0}
+/* ═══════════════════════════════════════════════════════════════
+   AreaPulse CivicAlert v6 — dual-mode command console
+   CIVIC MODE  : Sky blue #2E90FA + slate ink  (calm, monitoring)
+   FIRE MODE   : Ember red #E5484D + white      (emergency, toggle)
+   Mode is driven by [data-mode] on <body>. Every token flips.
+═══════════════════════════════════════════════════════════════ */
 :root{
-  --red:#c62828;--blue:#0066FF;--navy:#0066FF;
-  --bg:#EBF4FF;--white:#fff;--border:rgba(0,102,255,.12);
-  --text:#1B1B1B;--muted:#6B7280;--yellow:#0066FF;
-  --card:#ffffff;
+  --blue:#2E90FA;--blue-600:#1570EF;--blue-700:#175CD3;
+  --blue-50:#EAF4FF;--blue-100:#D3E7FF;--blue-200:#A9CDF7;
+  --ink:#0F172A;--ink-2:#334155;--muted:#64748B;--faint:#94A3B8;
+  --line:#E7EDF5;--line-2:#EEF3F9;--bg:#F4F8FD;--surface:#FFFFFF;--surface-2:#F8FAFC;
+  /* semantic tokens — remapped in fire mode */
+  --accent:var(--blue);--accent-600:var(--blue-600);--accent-700:var(--blue-700);
+  --accent-50:var(--blue-50);--accent-100:var(--blue-100);--accent-200:var(--blue-200);
+  --shadow-sm:0 1px 2px rgba(15,23,42,.04),0 1px 3px rgba(15,23,42,.06);
+  --shadow-md:0 4px 12px rgba(15,23,42,.06),0 2px 4px rgba(15,23,42,.04);
+  --shadow-lg:0 12px 32px rgba(15,23,42,.12);
+  --r:14px;--r-sm:10px;--r-lg:20px;
+  --step:1;
 }
-body{font-family:'Inter',sans-serif;background:#EBF4FF;color:var(--text);font-size:14px}
+body[data-mode="fire"]{
+  --accent:#E5484D;--accent-600:#DC2626;--accent-700:#B91C1C;
+  --accent-50:#FEF2F2;--accent-100:#FEE2E2;--accent-200:#FCA5A5;
+  --bg:#FFF7F7;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{background:var(--bg);color:var(--ink);font-family:'Inter',system-ui,sans-serif;font-size:14px;-webkit-font-smoothing:antialiased;line-height:1.5;transition:background .5s ease}
+::selection{background:var(--accent-100)}
+a{color:inherit;text-decoration:none}
+button{font-family:inherit;cursor:pointer;border:none;background:none;color:inherit}
+.mono{font-variant-numeric:tabular-nums}
+:focus-visible{outline:2px solid var(--accent);outline-offset:2px;border-radius:6px}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+::-webkit-scrollbar{width:10px;height:10px}
+::-webkit-scrollbar-thumb{background:var(--line);border-radius:20px;border:2px solid var(--bg)}
+::-webkit-scrollbar-thumb:hover{background:var(--accent-200)}
 
-.hdr{background:#fff;color:var(--text);display:flex;align-items:center;justify-content:space-between;padding:0 24px;height:52px;position:sticky;top:0;z-index:300;border-bottom:1px solid var(--border)}
-.logo{font-size:15px;font-weight:700;color:var(--text)}.logo span{color:var(--blue)}
-.nav{display:flex;height:100%}
-.nt{padding:0 16px;font-size:13px;color:var(--muted);display:flex;align-items:center;border-bottom:2px solid transparent;cursor:pointer;font-weight:500;transition:.15s}
-.nt.on{color:var(--blue);border-bottom-color:var(--blue);font-weight:600}
-.btn-run{background:var(--blue);color:#fff;padding:7px 18px;border-radius:20px;font-size:12px;font-weight:600;border:none;cursor:pointer}
-.btn-ref{background:transparent;color:var(--muted);padding:6px 12px;border-radius:20px;font-size:12px;border:1px solid var(--border);cursor:pointer}
+/* ══ HEADER ══ */
+.hdr{position:sticky;top:0;z-index:400;background:rgba(255,255,255,.82);backdrop-filter:blur(18px);-webkit-backdrop-filter:blur(18px);border-bottom:1px solid var(--line);height:62px;display:flex;align-items:center;justify-content:space-between;padding:0 clamp(14px,3vw,26px);gap:16px}
+.brand{display:flex;align-items:center;gap:10px;font-size:16px;font-weight:800;letter-spacing:-.02em;flex-shrink:0}
+.brand .dot{width:11px;height:11px;border-radius:50%;background:var(--accent);box-shadow:0 0 0 4px var(--accent-50);animation:beat 2.4s ease-in-out infinite;transition:background .5s,box-shadow .5s}
+@keyframes beat{0%,100%{transform:scale(1);opacity:1}50%{transform:scale(.82);opacity:.7}}
+.brand em{color:var(--accent);font-style:normal;transition:color .5s}
+.nav{display:flex;gap:2px;background:var(--surface-2);padding:4px;border-radius:12px;border:1px solid var(--line)}
+.nav-t{padding:7px 15px;font-size:13px;font-weight:600;color:var(--muted);border-radius:9px;transition:.18s;white-space:nowrap}
+.nav-t:hover{color:var(--ink-2)}
+.nav-t.on{background:var(--surface);color:var(--accent-700);box-shadow:var(--shadow-sm)}
+.hdr-right{display:flex;align-items:center;gap:10px}
+.sync{font-size:11.5px;color:var(--faint);font-weight:500;white-space:nowrap}
+@media(max-width:900px){.sync{display:none}}
 
-.bar-live{display:none;background:#FEF2F2;color:var(--red);padding:10px 24px;align-items:center;justify-content:space-between;border-bottom:1px solid #FECACA}
-.bar-live.on{display:flex}
-@keyframes pb{0%,100%{opacity:1}50%{opacity:.7}}
-.bar-fcst{display:none;background:#FFF7ED;border-bottom:1px solid #FED7AA;padding:8px 24px;align-items:center;gap:14px}
-.bar-fcst.on{display:flex}
+/* Fire toggle — the signature control */
+.fire-toggle{display:inline-flex;align-items:center;gap:8px;height:38px;padding:0 15px;border-radius:11px;font-size:13px;font-weight:700;border:1.5px solid var(--accent-200);background:var(--accent-50);color:var(--accent-700);transition:.2s;position:relative;overflow:hidden}
+.fire-toggle .fi{font-size:15px;line-height:1}
+.fire-toggle:hover{border-color:var(--accent);transform:translateY(-1px)}
+body[data-mode="fire"] .fire-toggle{background:var(--accent);color:#fff;border-color:var(--accent);box-shadow:0 4px 14px rgba(229,72,77,.4)}
+body[data-mode="fire"] .fire-toggle::after{content:'';position:absolute;inset:0;background:radial-gradient(circle at 30% 20%,rgba(255,255,255,.3),transparent 60%);animation:flick 2s infinite}
+@keyframes flick{0%,100%{opacity:.5}50%{opacity:.9}}
 
-.hero{position:relative;height:180px;overflow:hidden}
-.hero-bg{position:absolute;inset:0;background-size:cover;background-position:center 35%}
-.hero-bg::after{content:'';position:absolute;inset:0;background:linear-gradient(90deg,rgba(0,40,120,.82) 0%,rgba(0,102,255,.45) 55%,rgba(0,60,150,.2) 100%)}
-.hero-c{position:relative;z-index:2;padding:24px 28px;height:100%;display:flex;align-items:center;justify-content:space-between;gap:20px}
-.h-eyebrow{font-size:11px;font-weight:500;color:rgba(255,255,255,.65);margin-bottom:6px}
-.h-title{font-size:24px;font-weight:600;color:#fff;line-height:1.2;letter-spacing:-.3px}
-.h-sub{font-size:12px;color:rgba(255,255,255,.65);margin-top:5px}
-.h-chips{display:flex;gap:7px;flex-wrap:wrap;margin-top:11px}
-.hc{padding:4px 12px;border-radius:999px;font-size:11px;font-weight:500;color:#fff;background:rgba(255,255,255,.15);border:1px solid rgba(255,255,255,.25)}
-.hc-a{background:rgba(255,160,0,.45);border-color:rgba(255,180,0,.4)}
-.hc-r{background:rgba(198,40,40,.5);border-color:rgba(255,120,120,.4)}
-.h-wx{display:flex;gap:1px;background:rgba(255,255,255,.15);border-radius:10px;overflow:hidden}
-.h-wxc{background:rgba(255,255,255,.08);padding:12px 18px;text-align:center;min-width:72px}
-.h-wxv{font-size:22px;font-weight:600;color:#fff;line-height:1;font-variant-numeric:tabular-nums}
-.h-wxl{font-size:10px;color:rgba(255,255,255,.55);text-transform:uppercase;letter-spacing:.06em;margin-top:4px}
+.btn{display:inline-flex;align-items:center;gap:6px;height:38px;padding:0 15px;border-radius:11px;font-size:13px;font-weight:600;transition:.16s;white-space:nowrap}
+.btn-ghost{background:var(--surface);color:var(--ink-2);border:1px solid var(--line);box-shadow:var(--shadow-sm)}
+.btn-ghost:hover{border-color:var(--accent-200);color:var(--accent-700)}
+.btn-primary{background:var(--accent);color:#fff;box-shadow:0 2px 8px rgba(46,144,250,.32)}
+body[data-mode="fire"] .btn-primary{box-shadow:0 2px 8px rgba(229,72,77,.35)}
+.btn-primary:hover{filter:brightness(1.05);transform:translateY(-1px)}
+.btn:active,.fire-toggle:active{transform:translateY(1px)}
+@media(max-width:600px){.btn-ghost{display:none}.icon-only{padding:0 11px}}
 
-.body{padding:24px 28px}
+/* ══ RED EMERGENCY POPUP (both modes) ══ */
+.epop-wrap{position:fixed;top:74px;left:50%;transform:translateX(-50%) translateY(-20px);z-index:800;width:min(680px,calc(100vw - 28px));opacity:0;visibility:hidden;pointer-events:none;transition:transform .4s cubic-bezier(.2,.9,.3,1.3),opacity .3s,visibility 0s .3s}
+.epop-wrap.on{transform:translateX(-50%) translateY(0);opacity:1;visibility:visible;pointer-events:auto;transition:transform .4s cubic-bezier(.2,.9,.3,1.3),opacity .3s,visibility 0s}
+.epop{background:linear-gradient(135deg,#DC2626,#B91C1C);color:#fff;border-radius:16px;padding:16px 18px;box-shadow:0 20px 50px rgba(185,28,28,.45);display:flex;align-items:center;gap:15px;border:1px solid rgba(255,255,255,.2)}
+.epop .ep-ic{width:44px;height:44px;border-radius:12px;background:rgba(255,255,255,.18);display:flex;align-items:center;justify-content:center;font-size:22px;flex-shrink:0;animation:beat 1.3s infinite}
+.epop .ep-body{flex:1;min-width:0}
+.epop .ep-t{font-size:15px;font-weight:800;letter-spacing:-.01em}
+.epop .ep-s{font-size:12.5px;opacity:.92;margin-top:2px}
+.epop .ep-act{display:flex;gap:8px;flex-shrink:0}
+.epop .ep-btn{background:#fff;color:#B91C1C;font-weight:700;font-size:12.5px;padding:8px 14px;border-radius:9px;white-space:nowrap}
+.epop .ep-btn.ghost{background:rgba(255,255,255,.16);color:#fff}
+.epop .ep-x{background:rgba(255,255,255,.16);width:30px;height:30px;border-radius:8px;font-size:14px;flex-shrink:0}
+@media(max-width:560px){.epop{flex-wrap:wrap}.epop .ep-act{width:100%}}
 
-.feed-item{display:flex;align-items:flex-start;gap:10px;padding:11px 14px;border-bottom:0.5px solid var(--border)}
+/* ══ ALERT STRIP ══ */
+.strip{display:none;align-items:center;gap:14px;padding:11px clamp(14px,3vw,26px);background:var(--accent-700);color:#fff}
+.strip.on{display:flex}
+.strip .pulse{width:8px;height:8px;border-radius:50%;background:#fff;animation:beat 1.6s infinite;flex-shrink:0}
+.strip .s-ttl{font-size:13px;font-weight:700}
+.strip .s-sub{font-size:12px;opacity:.85}
+.strip .s-pills{margin-left:auto;display:flex;gap:8px;flex-wrap:wrap}
+.strip .s-pill{background:rgba(255,255,255,.16);border:1px solid rgba(255,255,255,.25);padding:3px 12px;border-radius:20px;font-size:12px;font-weight:600;white-space:nowrap}
+@media(max-width:640px){.strip .s-sub{display:none}}
+
+/* ══ WRAP ══ */
+.wrap{max-width:1340px;margin:0 auto;padding:clamp(14px,2.5vw,24px)}
+
+/* ══ HERO ══ */
+.hero{background:linear-gradient(135deg,var(--accent-700) 0%,var(--accent-600) 55%,var(--accent) 100%);border-radius:var(--r-lg);padding:clamp(20px,3vw,28px) clamp(20px,3.5vw,32px);color:#fff;position:relative;overflow:hidden;box-shadow:var(--shadow-lg);margin-bottom:20px;transition:background .5s}
+.hero::after{content:'';position:absolute;top:-60px;right:-40px;width:280px;height:280px;border-radius:50%;background:rgba(255,255,255,.08)}
+.hero::before{content:'';position:absolute;bottom:-90px;right:120px;width:200px;height:200px;border-radius:50%;background:rgba(255,255,255,.05)}
+.hero-grid{position:relative;z-index:2;display:flex;align-items:center;justify-content:space-between;gap:24px;flex-wrap:wrap}
+.hero-eyebrow{font-size:11px;font-weight:600;letter-spacing:.08em;color:rgba(255,255,255,.72);margin-bottom:8px}
+.hero-ttl{font-size:clamp(20px,3vw,27px);font-weight:800;letter-spacing:-.02em;line-height:1.15}
+.hero-sub{font-size:13px;color:rgba(255,255,255,.8);margin-top:7px;max-width:540px}
+.hero-chips{display:flex;gap:8px;flex-wrap:wrap;margin-top:15px}
+.hchip{padding:5px 13px;border-radius:20px;font-size:11.5px;font-weight:600;background:rgba(255,255,255,.15);border:1px solid rgba(255,255,255,.24);backdrop-filter:blur(4px)}
+.hchip.alert{background:#fff;color:var(--accent-700)}
+.hero-temp{display:flex;flex-direction:column;align-items:flex-end;gap:12px}
+.hero-tempval{display:flex;align-items:baseline;gap:4px}
+.hero-tempval .n{font-size:clamp(42px,7vw,58px);font-weight:800;line-height:.9;letter-spacing:-.03em}
+.hero-tempval .u{font-size:20px;font-weight:600;opacity:.7}
+.hero-cond{font-size:13px;font-weight:500;color:rgba(255,255,255,.82);text-align:right}
+.hero-stats{display:flex;background:rgba(255,255,255,.12);border:1px solid rgba(255,255,255,.18);border-radius:14px;overflow:hidden}
+.hstat{padding:11px 16px;text-align:center;min-width:74px}
+.hstat+.hstat{border-left:1px solid rgba(255,255,255,.15)}
+.hstat .v{font-size:18px;font-weight:700;line-height:1}
+.hstat .l{font-size:9px;text-transform:uppercase;letter-spacing:.06em;color:rgba(255,255,255,.62);margin-top:5px}
+@media(max-width:520px){.hero-grid{flex-direction:column;align-items:flex-start}.hero-temp{align-items:flex-start;width:100%}.hero-cond{text-align:left}}
+
+/* ══ SIM BAR ══ */
+.simbar{display:flex;align-items:center;gap:12px;flex-wrap:wrap;background:var(--surface);border:1px solid var(--line);border-radius:var(--r);padding:12px 18px;margin-bottom:20px;box-shadow:var(--shadow-sm)}
+.simbar .lbl{font-size:12px;font-weight:600;color:var(--muted)}
+.simbtns{display:flex;gap:6px;flex-wrap:wrap}
+.sbtn{padding:7px 14px;border-radius:9px;font-size:12.5px;font-weight:600;color:var(--ink-2);background:var(--surface-2);border:1px solid var(--line);transition:.16s}
+.sbtn:hover{border-color:var(--accent-200);color:var(--accent-700)}
+.sbtn.on{background:var(--accent);color:#fff;border-color:var(--accent)}
+.sim-note{margin-left:auto;font-size:11px;color:var(--faint)}
+@media(max-width:700px){.sim-note{display:none}}
+
+/* ══ SECTION HEADS ══ */
+.sec-head{display:flex;align-items:baseline;justify-content:space-between;margin-bottom:14px;gap:12px;flex-wrap:wrap}
+.sec-ttl{font-size:12px;font-weight:700;letter-spacing:.07em;text-transform:uppercase;color:var(--accent-700)}
+.sec-sub{font-size:12px;color:var(--muted)}
+
+/* ══ MAIN LAYOUT ══ */
+.main-grid{display:grid;grid-template-columns:minmax(0,1fr) 340px;gap:20px;align-items:start}
+@media(max-width:1080px){.main-grid{grid-template-columns:1fr}}
+
+/* ══ AI PREDICTION ══ */
+.pred{background:var(--surface);border:1px solid var(--line);border-radius:var(--r);padding:22px 24px;margin-bottom:20px;box-shadow:var(--shadow-sm);position:relative;overflow:hidden}
+.pred::before{content:'';position:absolute;left:0;top:0;bottom:0;width:4px;background:var(--accent);transition:background .5s}
+.pred-top{display:flex;align-items:center;justify-content:space-between;margin-bottom:12px;gap:10px;flex-wrap:wrap}
+.pred-mode{display:inline-flex;align-items:center;gap:8px;font-size:11px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--accent-700)}
+.pred-mode .d{width:7px;height:7px;border-radius:50%;background:var(--accent);animation:beat 2s infinite}
+.pred-meta{font-size:11.5px;color:var(--faint)}
+.pred-stmt{font-size:clamp(15px,2vw,18px);font-weight:500;line-height:1.55;letter-spacing:-.01em}
+.pred-stmt b{color:var(--accent-700);font-weight:700}
+.pred-foot{margin-top:14px;padding-top:12px;border-top:1px solid var(--line-2);font-size:11px;color:var(--faint);display:flex;align-items:center;gap:8px}
+.pred-foot .dm{width:5px;height:5px;border-radius:50%;background:var(--accent-200)}
+
+/* ══ CARDS ══ */
+.cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:16px}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:var(--r);overflow:hidden;cursor:pointer;transition:transform .2s cubic-bezier(.2,.7,.3,1),box-shadow .2s,border-color .2s;box-shadow:var(--shadow-sm);position:relative;display:flex;flex-direction:column}
+.card:hover{transform:translateY(-4px);box-shadow:var(--shadow-md);border-color:var(--accent-100)}
+.card.fire-card{border-color:#FCA5A5}
+.card.fire-card .card-vis{background:#FEF2F2}
+.card.fire-card .card-vis::before{background:rgba(229,72,77,.1)}
+.card.fire-card .card-score{color:#DC2626}
+.card-vis{height:92px;background:var(--accent-50);display:flex;align-items:center;justify-content:center;position:relative;overflow:hidden;transition:background .3s}
+.card-vis .emoji{font-size:42px;line-height:1;filter:drop-shadow(0 4px 8px rgba(15,23,42,.12));z-index:2}
+.card-vis::before{content:'';position:absolute;top:-30px;right:-20px;width:90px;height:90px;border-radius:50%;background:rgba(46,144,250,.08)}
+.card-body{padding:15px 17px;display:flex;flex-direction:column;flex:1}
+.card-row{display:flex;align-items:center;justify-content:space-between;margin-bottom:4px}
+.card-score{font-size:29px;font-weight:800;line-height:1;letter-spacing:-.02em;color:var(--accent-700)}
+.card-score .s{font-size:13px;font-weight:600;color:var(--faint)}
+.card-badge{padding:4px 10px;border-radius:20px;font-size:10.5px;font-weight:700}
+.badge-crit{background:var(--accent-700);color:#fff}
+.badge-high{background:var(--accent);color:#fff}
+.badge-med{background:var(--accent-50);color:var(--accent-700);border:1px solid var(--accent-100)}
+.badge-low{background:var(--surface-2);color:var(--faint);border:1px solid var(--line)}
+.fire-card .badge-crit{background:#B91C1C}.fire-card .badge-high{background:#E5484D}
+.card-name{font-size:14px;font-weight:700;margin-top:6px}
+.card-dept{font-size:11.5px;color:var(--muted);margin-top:2px}
+.card-bar{height:5px;background:var(--line-2);border-radius:20px;overflow:hidden;margin:12px 0}
+.card-bar .fill{height:100%;border-radius:20px;transition:width .9s cubic-bezier(.2,.7,.3,1)}
+.card-tags{display:flex;flex-wrap:wrap;gap:5px;min-height:20px;margin-bottom:12px}
+.tag{padding:3px 9px;border-radius:20px;font-size:10px;font-weight:600;background:var(--surface-2);color:var(--muted);border:1px solid var(--line)}
+.tag.hot{background:var(--accent-50);color:var(--accent-700);border-color:var(--accent-100)}
+.card-cta{display:flex;align-items:center;justify-content:space-between;font-size:12.5px;font-weight:600;color:var(--accent-700);margin-top:auto}
+.card-cta .arw{transition:transform .18s}
+.card:hover .card-cta .arw{transform:translateX(3px)}
+
+/* ══ SIDEBAR ══ */
+.side{display:flex;flex-direction:column;gap:18px;position:sticky;top:84px}
+@media(max-width:1080px){.side{position:static}}
+.panel{background:var(--surface);border:1px solid var(--line);border-radius:var(--r);box-shadow:var(--shadow-sm);overflow:hidden}
+.panel-head{padding:14px 18px;border-bottom:1px solid var(--line-2);display:flex;align-items:center;gap:9px}
+.panel-head .ico{width:30px;height:30px;border-radius:9px;background:var(--accent);color:#fff;display:flex;align-items:center;justify-content:center;font-size:11px;font-weight:800;flex-shrink:0}
+.panel-head .t{font-size:12px;font-weight:700;letter-spacing:.05em;text-transform:uppercase;color:var(--ink-2)}
+.panel-body{padding:16px 18px}
+.bulletin-txt{font-size:13px;line-height:1.65;color:var(--ink-2)}
+.feed{display:flex;flex-direction:column;max-height:440px;overflow-y:auto}
+.feed-item{display:flex;gap:11px;padding:12px 18px;border-bottom:1px solid var(--line-2);transition:background .15s}
 .feed-item:last-child{border-bottom:none}
-.feed-src{width:26px;height:26px;border-radius:6px;display:flex;align-items:center;justify-content:center;font-size:9px;font-weight:700;color:#fff;flex-shrink:0;margin-top:1px}
-.feed-src-ar{background:var(--blue)}
-.feed-src-wa{background:#25d366}
-.feed-src-mp{background:#7b1fa2}
-.feed-issue{font-size:12px;font-weight:600;color:var(--text);margin-bottom:2px}
-.feed-meta{font-size:10px;color:var(--muted)}
-.feed-sev{padding:1px 6px;border-radius:3px;font-size:9px;font-weight:700;margin-left:5px}
-.fs-hi{background:#FEF2F2;color:#991B1B}
-.fs-med{background:#fff3e0;color:#e65100}
+.feed-item:hover{background:var(--surface-2)}
+.feed-item.fire{background:#FEF2F2}
+.feed-src{width:28px;height:28px;border-radius:8px;display:flex;align-items:center;justify-content:center;font-size:9px;font-weight:800;color:#fff;flex-shrink:0;background:var(--accent)}
+.feed-src.wa{background:var(--accent-600)}.feed-src.mp{background:var(--accent-700)}
+.feed-body{flex:1;min-width:0}
+.feed-issue{font-size:12.5px;font-weight:600;display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+.feed-sev{padding:1px 7px;border-radius:20px;font-size:9px;font-weight:700}
+.fs-hi{background:var(--accent-700);color:#fff}
+.fs-med{background:var(--accent-50);color:var(--accent-700);border:1px solid var(--accent-100)}
+.feed-fire{font-size:9px;background:#FEE2E2;color:#B91C1C;font-weight:700;padding:1px 7px;border-radius:20px}
+.feed-meta{font-size:10.5px;color:var(--faint);margin-top:3px}
 
-.ai-section{background:#fff;border-radius:12px;border:1px solid var(--border);padding:24px 28px;margin-bottom:20px;display:flex;flex-direction:column;gap:14px}
-.ai-section-top{display:flex;align-items:center;justify-content:space-between}
-.ai-badge{display:inline-flex;align-items:center;gap:7px;padding:5px 14px;border-radius:999px;font-size:11px;font-weight:600;background:var(--blue);color:#fff;letter-spacing:.02em}
-.ai-dot{width:7px;height:7px;border-radius:50%;background:#fff}
-.ai-meta{font-size:11px;color:var(--muted)}
-.ai-stmt{font-size:20px;font-weight:500;line-height:1.55;color:var(--text);margin:0}
-.ai-stmt .red{color:var(--red);font-weight:600}
-.ai-footer{display:flex;gap:20px;flex-wrap:wrap;font-size:11px;color:var(--muted);padding-top:12px;border-top:1px solid var(--border)}
-.ai-footer strong{color:var(--text);font-weight:500}
+/* ══ PAGES ══ */
+.page{display:none}.page.on{display:block}
+.det-hdr{background:var(--surface);border-bottom:1px solid var(--line);padding:14px clamp(14px,3vw,24px);display:flex;align-items:center;gap:14px;position:sticky;top:62px;z-index:200}
+.back{display:inline-flex;align-items:center;gap:6px;font-size:13px;font-weight:600;color:var(--accent-700);padding:8px 14px;border-radius:10px;border:1px solid var(--line);background:var(--surface);transition:.16s;flex-shrink:0}
+.back:hover{background:var(--accent-50);border-color:var(--accent-100)}
+.det-hdr .t{font-size:16px;font-weight:800;letter-spacing:-.01em}
+.det-hdr .s{font-size:12px;color:var(--muted);margin-top:1px}
+.det-refresh{font-size:11.5px;color:var(--faint);margin-left:auto;white-space:nowrap}
+.det-body{display:grid;grid-template-columns:minmax(0,1fr) 340px;align-items:start}
+@media(max-width:980px){.det-body{grid-template-columns:1fr}}
+.det-main{padding:22px clamp(14px,3vw,24px)}
+.det-side{padding:22px 20px;border-left:1px solid var(--line);background:var(--surface);position:sticky;top:132px}
+@media(max-width:980px){.det-side{position:static;border-left:none;border-top:1px solid var(--line)}}
 
-.bulletin{background:#fff;border:1px solid var(--border);border-radius:12px;padding:16px 18px;display:flex;gap:13px;margin-bottom:20px}
-.bul-icon{width:36px;height:36px;background:var(--blue);border-radius:9px;display:flex;align-items:center;justify-content:center;font-size:11px;font-weight:700;color:#fff;flex-shrink:0}
-.bul-lbl{font-size:10px;font-weight:600;text-transform:uppercase;letter-spacing:.08em;color:var(--blue);margin-bottom:4px}
-.bul-txt{font-size:13px;color:var(--text);line-height:1.65}
-
-.cards-label{font-size:10px;font-weight:700;letter-spacing:.12em;text-transform:uppercase;color:var(--blue);margin-bottom:6px}
-.cards{display:grid;grid-template-columns:repeat(4,1fr);gap:14px;margin-bottom:0}
-.tc{background:#fff;border-radius:12px;overflow:hidden;cursor:pointer;border:1px solid var(--border);transition:transform .15s,box-shadow .15s}
-.tc:hover{transform:translateY(-2px);box-shadow:0 8px 24px rgba(0,0,0,.06)}
-.tc-img{width:100%;height:130px;object-fit:cover;display:block;background:var(--bg)}
-.tc-body{padding:14px 16px 16px}
-.tc-top{display:flex;align-items:center;justify-content:space-between;margin-bottom:7px}
-.tc-score{font-size:26px;font-weight:700;line-height:1;font-variant-numeric:tabular-nums}
-.tc-score .sm{font-size:12px;color:var(--muted);font-weight:500}
-.tc-badge{padding:3px 9px;border-radius:999px;font-size:10px;font-weight:700}
-.b-red{background:#FEF2F2;color:#991B1B}
-.b-blue{background:#EFF6FF;color:#1D4ED8}
-.b-gray{background:#f1f5f9;color:var(--muted)}
-.tc-name{font-size:13px;font-weight:700;color:var(--text);margin-bottom:2px}
-.tc-dept{font-size:11px;color:var(--muted);margin-bottom:9px}
-.tc-bar{height:4px;background:#f0f4f8;border-radius:999px;overflow:hidden;margin-bottom:9px}
-.tc-bf{height:100%;border-radius:999px}
-.tc-issues{display:flex;flex-wrap:wrap;gap:4px;margin-bottom:12px;min-height:18px}
-.iss{padding:2px 8px;border-radius:20px;font-size:10px;font-weight:500;background:#F3F4F6;color:var(--muted)}
-.iss.hi{background:#FEF2F2;color:#991B1B}
-.tc-btn{width:100%;padding:9px 12px;border-radius:8px;font-size:12px;font-weight:600;border:none;cursor:pointer;display:flex;align-items:center;justify-content:space-between}
-.btn-red{background:#FEF2F2;color:#991B1B}.btn-red:hover{background:#ffcdd2}
-.btn-blue{background:#EFF6FF;color:#1D4ED8}.btn-blue:hover{background:#bbdefb}
-.btn-gray{background:#F9FAFB;color:var(--muted);border:1px solid var(--border);border-radius:20px}
-
-/* AQI tiers */
-.aqi-good{color:#27ae60}.aqi-satis{color:#8bc34a}.aqi-mod{color:#f39c12}
-.aqi-poor{color:#e67e22}.aqi-vpoor{color:#e74c3c}.aqi-severe{color:#9b59b6}
-
-/* forecast chart */
-.fchart-wrap{background:#fff;border:1px solid var(--border);border-radius:12px;padding:16px 20px;margin-bottom:0}
-.fchart-head{display:flex;align-items:center;gap:8px;margin-bottom:12px;flex-wrap:wrap}
-.fchart-title{font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:.1em;color:#1B1B1B;flex:1}
-.fchart-tag{font-size:9px;padding:2px 8px;background:#EFF6FF;border:0.5px solid #BFDBFE;color:var(--blue);font-weight:600}
-.fchart-toggle,.ai-strip-toggle{background:transparent;border:1px solid var(--border);color:#374151;font-size:11px;padding:3px 10px;border-radius:20px;cursor:pointer;font-weight:500}
-.fchart-toggle:hover,.ai-strip-toggle:hover{border-color:var(--blue);color:var(--blue)}
-.fchart-body{overflow:hidden}
-.fchart-bars{display:flex;align-items:flex-end;gap:2px;height:64px;width:100%}
-.fchart-col{flex:1;display:flex;flex-direction:column;align-items:center;gap:2px;height:100%;justify-content:flex-end;min-width:0}
-.fchart-bar{width:100%;border-radius:2px 2px 0 0;min-height:2px;background:#DBEAFE}
-.fchart-bar.wet{background:var(--blue)}
-.fchart-bar.peak{background:var(--red)}
-.fchart-bar.dry{background:#CBD5E1}
-.fchart-mm{font-size:9px;color:#374151;min-height:11px;line-height:1;font-weight:600}
-.fchart-hr{font-size:8px;color:#4B5563;white-space:nowrap;overflow:hidden;max-width:100%;text-align:center;font-weight:500}
-.fchart-summary{font-size:12px;color:#1B1B1B;margin-top:10px;line-height:1.5;font-weight:500}
-
-/* AI risk strip */
-.ai-strip{background:#fff;border:1px solid var(--border);border-radius:12px;padding:16px 20px;margin-bottom:0}
-.ai-strip-head{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
-.ai-strip-lbl{font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:.1em;color:#1B1B1B;flex:1;min-width:100px}
-.ai-stag{font-size:9px;padding:2px 8px;background:#EFF6FF;border:0.5px solid #BFDBFE;color:var(--blue);font-weight:600}
-.ai-mode-pill{font-size:9px;padding:2px 8px;border-radius:20px;font-weight:600}
-.ai-mode-live{background:#FEF2F2;color:var(--red);border:1px solid #FECACA}
-.ai-mode-fcst{background:#FFF7ED;color:#e65100;border:1px solid #FED7AA}
-.ai-mode-idle{background:#EFF6FF;color:var(--blue);border:1px solid #BFDBFE}
-.ai-strip-body{overflow:hidden}
-.ai-scores{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:8px;margin-top:12px;margin-bottom:12px}
-.ai-sc{background:#F9FAFB;border:1px solid var(--border);border-radius:10px;padding:12px 14px}
-.ai-sc-icon{font-size:16px;margin-bottom:5px}
-.ai-sc-lbl{font-size:10px;color:#374151;text-transform:uppercase;letter-spacing:.06em;margin-bottom:3px;font-weight:600}
-.ai-sc-val{font-size:22px;font-weight:700;line-height:1;font-variant-numeric:tabular-nums;color:#1B1B1B}
-.ai-sc-dept{font-size:10px;color:#6B7280;margin-top:3px;font-weight:500}
-.ai-sc-bar{background:#E5E7EB;border-radius:2px;height:3px;margin-top:6px;overflow:hidden}
-.ai-sc-fill{height:100%;border-radius:2px}
-.ai-bul-lbl{font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:.08em;color:var(--blue);margin-bottom:5px;border-top:1px solid var(--border);padding-top:10px;margin-top:4px}
-.ai-bul-txt{font-size:12px;color:#1B1B1B;line-height:1.65;font-weight:400}
-
-.detail-page{display:none}
-.detail-page.on{display:block}
-.det-hdr{background:#fff;border-bottom:1px solid #e5e7eb;padding:14px 28px;display:flex;align-items:center;gap:16px}
-.det-back{font-size:13px;font-weight:600;color:var(--blue);cursor:pointer;padding:6px 12px;border:1px solid #e5e7eb;border-radius:20px}
-.det-back:hover{background:#f0f7ff}
-.det-hdr-title{font-size:17px;font-weight:700;color:#111}
-.det-hdr-sub{font-size:12px;color:#6b7280;margin-top:1px}
-.det-body{display:grid;grid-template-columns:1fr 320px;min-height:calc(100vh - 52px);align-items:start}
-.det-main{padding:20px 24px;background:#f8f9fa}
-.det-sec-label{font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:.1em;color:var(--blue);margin-bottom:14px}
-.det-refresh{font-size:11px;color:var(--muted)}
-.tl-band{border-radius:8px;overflow:hidden;margin-bottom:8px;border:1px solid #e5e7eb;background:#fff}
-.tl-hdr{padding:11px 18px;display:flex;align-items:center;gap:10px}
-.tlh-r{background:#fff;border-bottom:1px solid #fecaca}.tlh-r .tl-ttl{color:#c62828}
-.tlh-o{background:#fff;border-bottom:1px solid #fed7aa}.tlh-o .tl-ttl{color:#e65100}
-.tlh-a{background:#fff;border-bottom:1px solid #e5e7eb}.tlh-a .tl-ttl{color:#374151}
-.tlh-g{background:#fff;border-bottom:1px solid #e5e7eb}.tlh-g .tl-ttl{color:#374151}
-.tl-ttl{flex:1;font-size:12px;font-weight:700;text-transform:uppercase;letter-spacing:.04em}
-.tl-pill{padding:3px 10px;border-radius:999px;font-size:11px;font-weight:600;background:#f3f4f6;color:#374151}
-.tl-body{background:#fff}
-.arow{display:grid;grid-template-columns:1fr auto auto;gap:16px;align-items:center;padding:14px 16px;border-bottom:1px solid #f3f4f6;cursor:pointer;transition:.1s}
-.arow:hover{background:#f8faff}
+.tband{border:1px solid var(--line);border-radius:var(--r);overflow:hidden;margin-bottom:12px;background:var(--surface);box-shadow:var(--shadow-sm)}
+.tband-hd{padding:12px 18px;display:flex;align-items:center;gap:10px;border-bottom:1px solid var(--line-2)}
+.tband-hd.now{background:var(--accent-50)}.tband-hd.now .tt{color:var(--accent-700)}
+.tband-hd .tt{flex:1;font-size:12px;font-weight:800;letter-spacing:.05em;text-transform:uppercase;color:var(--ink-2)}
+.tband-hd .cnt{padding:3px 11px;border-radius:20px;font-size:11px;font-weight:700;background:var(--surface-2);color:var(--muted);border:1px solid var(--line)}
+.arow{display:flex;align-items:center;gap:14px;padding:16px 18px;border-bottom:1px solid var(--line-2);cursor:pointer;transition:background .14s}
 .arow:last-child{border-bottom:none}
-.arow-thumb{display:none}
-.arow-name{font-size:14px;font-weight:700;color:#111;margin-bottom:2px}
-.arow-badge{display:inline-flex;align-items:center;padding:2px 8px;border-radius:999px;font-size:10px;font-weight:700;margin-left:8px}
-.arow-meta{font-size:11px;color:var(--muted);margin-top:2px}
-.arow-action{margin-top:7px;padding:6px 10px;background:#eef5ff;border-radius:6px;border-left:2px solid var(--blue);font-size:11px;color:var(--muted)}
-.arow-action strong{color:var(--text);font-weight:600}
-.arow-iss{display:flex;flex-wrap:wrap;gap:3px;margin-top:6px}
-.arow-score{font-size:22px;font-weight:700;font-variant-numeric:tabular-nums;color:var(--blue);min-width:38px;text-align:right}
-.dispatch-btn{padding:6px 14px;border-radius:6px;font-size:12px;font-weight:600;border:none;cursor:pointer;white-space:nowrap;background:var(--blue);color:#fff}
-.dispatch-r{background:var(--blue);color:#fff}
-.dispatch-r:hover{background:#b71c1c}
-.queue-btn{background:#fff;color:var(--blue);border:1px solid var(--blue);padding:6px 14px;border-radius:6px;font-size:12px;font-weight:600;cursor:pointer}
-.det-sidebar{padding:20px;background:#fff;border-left:1px solid #e5e7eb;position:sticky;top:52px}
-.det-sidebar-section{margin-bottom:20px;padding-bottom:20px;border-bottom:1px solid #f3f4f6}.det-sidebar-section:last-child{border-bottom:none;margin-bottom:0;padding-bottom:0}
-.det-sidebar-lbl{font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:.1em;color:var(--blue);margin-bottom:12px}
-.det-stat-row{display:flex;justify-content:space-between;align-items:center;padding:9px 0;border-bottom:0.5px solid var(--border)}
-.det-stat-row:last-child{border-bottom:none}
-.det-stat-label{font-size:12px;color:var(--muted)}
-.det-stat-val{font-size:13px;font-weight:600;color:var(--text)}
-.det-stat-val.red{color:var(--red)}
-.det-stat-val.blue{color:var(--blue)}
-.confidence-bar{height:5px;background:#f0f4f8;border-radius:999px;overflow:hidden;margin-top:5px}
-.confidence-fill{height:100%;border-radius:999px;background:var(--blue)}
-.mini-map{width:100%;height:150px;border-radius:8px;overflow:hidden;margin-bottom:14px;border:1px solid #e5e7eb}
+.arow:hover{background:var(--surface-2)}
+.arow-main{flex:1;min-width:0}
+.arow-top{display:flex;align-items:center;gap:9px;margin-bottom:3px;flex-wrap:wrap}
+.arow-name{font-size:14px;font-weight:700}
+.arow-badge{padding:2px 9px;border-radius:20px;font-size:10px;font-weight:700}
+.arow-meta{font-size:11.5px;color:var(--muted)}
+.arow-tags{display:flex;flex-wrap:wrap;gap:5px;margin-top:7px}
+.arow-cause{margin-top:7px;font-size:11.5px;color:var(--accent-700);display:flex;flex-wrap:wrap;gap:5px}
+.cause-chip{background:var(--accent-50);border:1px solid var(--accent-100);padding:2px 9px;border-radius:20px;font-weight:600}
+.arow-sim{margin-top:8px;display:inline-flex;align-items:center;gap:5px;padding:4px 11px;font-size:10.5px;font-weight:600;background:var(--accent-50);color:var(--accent-700);border:1px solid var(--accent-100);border-radius:8px;transition:.15s}
+.arow-sim:hover{background:var(--accent-100)}
+.arow-score{font-size:24px;font-weight:800;letter-spacing:-.02em;min-width:40px;text-align:right}
+.arow-act{display:flex;flex-direction:column;gap:6px;align-items:flex-end}
+.abtn{padding:7px 14px;border-radius:9px;font-size:12px;font-weight:600;white-space:nowrap}
+.abtn-primary{background:var(--accent);color:#fff}.abtn-primary:hover{filter:brightness(1.05)}
+.abtn-fire{background:#DC2626;color:#fff}.abtn-fire:hover{background:#B91C1C}
+.abtn-ghost{background:var(--surface);color:var(--accent-700);border:1px solid var(--accent-100)}.abtn-ghost:hover{background:var(--accent-50)}
+@media(max-width:560px){.arow{flex-wrap:wrap}.arow-act{flex-direction:row;width:100%}}
+
+.empty{padding:48px 24px;text-align:center;background:var(--surface);border:1px dashed var(--line);border-radius:var(--r)}
+.empty .em-ico{width:56px;height:56px;border-radius:16px;background:var(--accent-50);display:flex;align-items:center;justify-content:center;font-size:26px;margin:0 auto 14px}
+.empty .em-t{font-size:15px;font-weight:700;margin-bottom:5px}
+.empty .em-s{font-size:12.5px;color:var(--muted);max-width:360px;margin:0 auto 16px;line-height:1.6}
+
+.det-sec{margin-bottom:20px;padding-bottom:20px;border-bottom:1px solid var(--line-2)}
+.det-sec:last-child{border-bottom:none;margin-bottom:0;padding-bottom:0}
+.det-sec-l{font-size:11px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--accent-700);margin-bottom:12px}
+.mini-map{width:100%;height:150px;border-radius:var(--r-sm);overflow:hidden;border:1px solid var(--line)}
 #det-map{width:100%;height:150px}
-.opt-box{background:#f8faff;border:1px solid #dbeafe;border-radius:8px;padding:12px}
-.opt-box-lbl{font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:.08em;color:var(--blue);margin-bottom:6px;display:flex;align-items:center;gap:6px}
-.opt-ai-badge{background:var(--blue);color:#fff;padding:1px 6px;border-radius:4px;font-size:9px;font-weight:700}
-.opt-txt{font-size:12px;color:var(--navy);line-height:1.65;margin-bottom:10px}
-.opt-btn{width:100%;padding:8px;background:var(--blue);color:#fff;border:none;border-radius:6px;font-size:12px;font-weight:600;cursor:pointer}
-.opt-btn:hover{background:#1a4a7a}
-.rlbl{padding:2px 8px;border-radius:4px;font-size:10px;font-weight:700}
-.rl-r{background:#FEF2F2;color:#991B1B}
-.rl-b{background:#EFF6FF;color:#1D4ED8}
+.stat-row{display:flex;align-items:center;justify-content:space-between;padding:9px 0;border-bottom:1px solid var(--line-2)}
+.stat-row:last-child{border-bottom:none}
+.stat-l{font-size:12.5px;color:var(--muted)}
+.stat-v{font-size:13px;font-weight:700}.stat-v.acc{color:var(--accent-700)}
+.pill{padding:2px 10px;border-radius:20px;font-size:11px;font-weight:700}
+.conf-bar{height:6px;background:var(--line-2);border-radius:20px;overflow:hidden;margin-top:8px}
+.conf-fill{height:100%;background:var(--accent);border-radius:20px;transition:width 1s}
+.rec-box{background:var(--accent-50);border:1px solid var(--accent-100);border-radius:var(--r-sm);padding:14px}
+.rec-l{font-size:10.5px;font-weight:700;text-transform:uppercase;letter-spacing:.05em;color:var(--accent-700);margin-bottom:7px;display:flex;align-items:center;gap:6px}
+.rec-ai{background:var(--accent);color:#fff;padding:1px 7px;border-radius:5px;font-size:9px;font-weight:800}
+.rec-txt{font-size:12.5px;color:var(--ink-2);line-height:1.6;margin-bottom:12px}
+.rec-btn{width:100%;padding:9px;background:var(--accent);color:#fff;border-radius:9px;font-size:12.5px;font-weight:600}
+.rec-btn:hover{filter:brightness(1.05)}
 
-.ngo-page{display:none}
-.ngo-page.on{display:block}
-.ngo-layout{display:grid;grid-template-columns:220px 1fr;min-height:calc(100vh - 50px)}
-.ngo-sidebar{background:#FAFBFC;border-right:1px solid var(--border);padding:20px 18px}
-.ngo-sidebar-lbl{font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:.1em;color:var(--blue);margin-bottom:14px}
-.filter-group{margin-bottom:20px}
-.filter-label{font-size:12px;font-weight:600;color:var(--text);margin-bottom:8px}
-.filter-select{width:100%;padding:8px 10px;border-radius:7px;border:0.5px solid var(--border);font-size:12px;font-family:inherit;background:var(--card);color:var(--text);cursor:pointer}
-.filter-check{display:flex;align-items:center;gap:8px;margin-bottom:7px;cursor:pointer}
-.filter-check input{accent-color:var(--blue)}
-.filter-check span{font-size:12px;color:var(--text)}
-.filter-btn{width:100%;padding:9px;background:var(--blue);color:#fff;border:none;border-radius:7px;font-size:12px;font-weight:600;cursor:pointer;margin-top:4px}
-.ai-insight-box{background:#EFF6FF;border:1px solid #BFDBFE;border-radius:10px;padding:14px;margin-top:20px}
-.ai-insight-lbl{font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:.08em;color:var(--blue);margin-bottom:7px}
-.ai-insight-txt{font-size:12px;color:var(--navy);line-height:1.65}
-.ngo-main{padding:24px 28px;background:var(--bg)}
-.ngo-header{display:flex;align-items:center;justify-content:space-between;margin-bottom:22px}
-.ngo-title{font-size:22px;font-weight:700;color:var(--text)}
-.ngo-count{font-size:13px;color:var(--muted)}
-.sim-table{width:100%;background:var(--card);border-radius:14px;overflow:hidden;border:0.5px solid var(--border);margin-bottom:24px}
-.sim-thead{display:grid;grid-template-columns:2fr 1.2fr 1fr 100px 120px;gap:0;background:var(--bg);border-bottom:0.5px solid var(--border)}
-.sim-th{padding:10px 16px;font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:.08em;color:var(--muted)}
-.sim-row{display:grid;grid-template-columns:2fr 1.2fr 1fr 100px 120px;gap:0;border-bottom:0.5px solid var(--border);align-items:center;transition:.1s;cursor:pointer}
-.sim-row:hover{background:#f7faff}
-.sim-row:last-child{border-bottom:none}
-.sim-cell{padding:14px 16px;font-size:13px;color:var(--text)}
-.sim-area-name{font-size:14px;font-weight:700;color:var(--text);margin-bottom:2px}
-.sim-area-sub{font-size:11px;color:var(--muted)}
-.sim-threat-name{font-size:13px;color:var(--text)}
-.sim-status{display:inline-flex;align-items:center;gap:5px;padding:3px 9px;border-radius:999px;font-size:10px;font-weight:700}
-.ss-live{background:var(--red);color:#fff;animation:pb 2s infinite}
-.ss-fcst{background:#fff3e0;color:#e65100;border:0.5px solid #ffd180}
-.ss-mon{background:#EFF6FF;color:#1D4ED8}
-.sim-dept{display:inline-block;padding:4px 10px;border-radius:20px;font-size:11px;font-weight:600;background:var(--blue);color:#fff}
-.sim-score{font-size:24px;font-weight:700;font-variant-numeric:tabular-nums}
-.coord-btn{padding:8px 16px;background:var(--blue);color:#fff;border:none;border-radius:7px;font-size:12px;font-weight:600;cursor:pointer}
-.coord-btn:hover{background:#1a4a7a}
-.zone-map-card{background:var(--card);border-radius:14px;border:0.5px solid var(--border);overflow:hidden}
-.zone-map-title{font-size:15px;font-weight:700;color:var(--text)}
-.zone-map-sub{font-size:12px;color:var(--muted);margin-top:2px}
-#ngo-map{height:320px}
+/* ══ FIRE STATION CARD (detail side, fire mode) ══ */
+.fstn{background:#FEF2F2;border:1px solid #FCA5A5;border-radius:var(--r-sm);padding:14px;margin-top:12px}
+.fstn-l{font-size:10.5px;font-weight:700;text-transform:uppercase;letter-spacing:.05em;color:#B91C1C;margin-bottom:10px;display:flex;align-items:center;gap:6px}
+.fstn-row{display:flex;align-items:center;justify-content:space-between;padding:8px 0;border-bottom:1px solid #FEE2E2}
+.fstn-row:last-child{border-bottom:none}
+.fstn-name{font-size:12.5px;font-weight:700}
+.fstn-meta{font-size:10.5px;color:var(--muted);margin-top:1px}
+.fstn-call{background:#DC2626;color:#fff;font-size:11.5px;font-weight:700;padding:6px 12px;border-radius:8px;white-space:nowrap}
+.fstn-call:hover{background:#B91C1C}
+.fstn-101{display:flex;gap:8px;margin-top:10px}
+.fstn-101 a{flex:1;text-align:center;background:#DC2626;color:#fff;font-weight:800;font-size:13px;padding:10px;border-radius:9px}
+.fstn-101 a.alt{background:#fff;color:#B91C1C;border:1.5px solid #FCA5A5}
 
-.map-page{display:none}
-.map-page.on{display:block}
-.map-layout{display:grid;grid-template-columns:260px 1fr;min-height:calc(100vh - 50px)}
-.map-sidebar{background:#FAFBFC;border-right:1px solid var(--border);padding:20px 18px;overflow-y:auto}
-.map-sidebar-lbl{font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:.1em;color:var(--blue);margin-bottom:14px}
-.map-side-item{padding:10px 12px;border-radius:9px;margin-bottom:7px;cursor:pointer;border:0.5px solid var(--border);background:var(--card);transition:.1s}
-.map-side-item:hover{background:#f7faff}
-.map-side-name{font-size:13px;font-weight:600;color:var(--text)}
-.map-side-meta{font-size:11px;color:var(--muted);margin-top:2px}
-.map-main{position:relative}
-#main-map{height:calc(100vh - 50px);width:100%}
-.map-legend{position:absolute;bottom:16px;right:16px;background:var(--card);border-radius:10px;padding:12px 16px;border:0.5px solid var(--border);z-index:1000;font-size:11px}
-.map-legend-title{font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:.08em;color:var(--muted);margin-bottom:8px}
-.map-leg-item{display:flex;align-items:center;gap:8px;margin-bottom:5px}
-.map-leg-dot{width:10px;height:10px;border-radius:50%}
-.map-alert-badge{position:absolute;top:16px;left:16px;background:var(--blue);color:#fff;border-radius:8px;padding:8px 14px;font-size:12px;font-weight:600;z-index:1000}
+/* ══ CHATBOT ══ */
+.chat{background:var(--surface);border:1px solid var(--line);border-radius:var(--r);box-shadow:var(--shadow-sm);overflow:hidden;display:flex;flex-direction:column}
+.chat-head{padding:13px 16px;border-bottom:1px solid var(--line-2);display:flex;align-items:center;gap:9px}
+.chat-head .ai{width:28px;height:28px;border-radius:8px;background:var(--accent);color:#fff;display:flex;align-items:center;justify-content:center;font-size:10px;font-weight:800}
+.chat-head .t{font-size:12.5px;font-weight:700}
+.chat-head .st{font-size:10px;color:var(--accent);margin-left:auto;display:flex;align-items:center;gap:4px}
+.chat-head .st::before{content:'';width:6px;height:6px;border-radius:50%;background:var(--accent);animation:beat 2s infinite}
+.chat-msgs{padding:14px 16px;display:flex;flex-direction:column;gap:10px;max-height:280px;overflow-y:auto;min-height:120px}
+.cmsg{font-size:12.5px;line-height:1.55;padding:9px 13px;border-radius:12px;max-width:88%}
+.cmsg.bot{background:var(--surface-2);color:var(--ink-2);align-self:flex-start;border-bottom-left-radius:4px}
+.cmsg.user{background:var(--accent);color:#fff;align-self:flex-end;border-bottom-right-radius:4px}
+.cmsg.typing{color:var(--faint);font-style:italic}
+.chat-suggest{display:flex;gap:6px;flex-wrap:wrap;padding:0 16px 12px}
+.csug{font-size:11px;font-weight:600;color:var(--accent-700);background:var(--accent-50);border:1px solid var(--accent-100);padding:5px 11px;border-radius:20px;transition:.14s}
+.csug:hover{background:var(--accent-100)}
+.chat-in{display:flex;gap:8px;padding:12px 16px;border-top:1px solid var(--line-2)}
+.chat-in input{flex:1;border:1px solid var(--line);border-radius:10px;padding:9px 13px;font-size:12.5px;font-family:inherit;background:var(--surface-2)}
+.chat-in input:focus{outline:none;border-color:var(--accent);background:var(--surface)}
+.chat-in button{width:38px;height:38px;border-radius:10px;background:var(--accent);color:#fff;font-size:15px;flex-shrink:0}
+.chat-in button:hover{filter:brightness(1.05)}
 
-.footer{background:#fff;border-top:1px solid var(--border);padding:14px 28px;margin-top:0;display:flex;align-items:center;justify-content:space-between;font-size:11px;color:var(--muted)}
-.footer-logo{font-size:13px;font-weight:700;color:var(--text)}.footer-logo span{color:var(--blue)}
-.footer-links{display:flex;gap:18px}
-.footer-links a{color:var(--muted);text-decoration:none}.footer-links a:hover{color:var(--text)}
+/* ══ NGO / MAP ══ */
+.tbl{background:var(--surface);border:1px solid var(--line);border-radius:var(--r);overflow:hidden;box-shadow:var(--shadow-sm);margin-bottom:20px}
+.tbl-scroll{overflow-x:auto}
+.tbl-h,.tbl-r{display:grid;grid-template-columns:2fr 1.4fr 1fr 90px 120px;min-width:640px}
+.tbl-h{background:var(--surface-2);border-bottom:1px solid var(--line)}
+.tbl-h .th{padding:12px 16px;font-size:10px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--muted)}
+.tbl-r{border-bottom:1px solid var(--line-2);align-items:center;cursor:pointer;transition:background .14s}
+.tbl-r:last-child{border-bottom:none}.tbl-r:hover{background:var(--surface-2)}
+.tbl-c{padding:14px 16px;font-size:13px}
+.tc-name{font-size:14px;font-weight:700}.tc-sub{font-size:11px;color:var(--faint);margin-top:2px}
+.status-p{display:inline-flex;align-items:center;gap:5px;padding:3px 10px;border-radius:20px;font-size:10px;font-weight:700}
+.sp-now{background:var(--accent-700);color:#fff}
+.sp-fcst{background:var(--accent-50);color:var(--accent-700);border:1px solid var(--accent-100)}
+.sp-mon{background:var(--surface-2);color:var(--muted);border:1px solid var(--line)}
+.dept-p{display:inline-block;padding:4px 11px;border-radius:20px;font-size:11px;font-weight:600;background:var(--accent-50);color:var(--accent-700);border:1px solid var(--accent-100)}
+.coord-b{padding:7px 14px;background:var(--accent);color:#fff;border-radius:9px;font-size:12px;font-weight:600}
+.coord-b:hover{filter:brightness(1.05)}
+.ngo-layout,.map-layout{display:grid;min-height:calc(100vh - 62px)}
+.ngo-layout{grid-template-columns:240px minmax(0,1fr)}
+.map-layout{grid-template-columns:280px minmax(0,1fr)}
+@media(max-width:860px){.ngo-layout,.map-layout{grid-template-columns:1fr}}
+.side-pane{background:var(--surface);border-right:1px solid var(--line);padding:22px 18px;overflow-y:auto}
+@media(max-width:860px){.side-pane{border-right:none;border-bottom:1px solid var(--line)}}
+.sp-l{font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.06em;color:var(--accent-700);margin-bottom:14px}
+.fg{margin-bottom:20px}
+.fg-l{font-size:12.5px;font-weight:600;margin-bottom:8px}
+.sel{width:100%;padding:9px 11px;border-radius:9px;border:1px solid var(--line);font-size:12.5px;font-family:inherit;background:var(--surface);cursor:pointer}
+.chk{display:flex;align-items:center;gap:9px;margin-bottom:9px;cursor:pointer;font-size:12.5px;color:var(--ink-2)}
+.chk input{accent-color:var(--accent);width:15px;height:15px}
+.ngo-main{padding:24px;min-width:0}
+.ngo-hd{display:flex;align-items:center;justify-content:space-between;margin-bottom:20px;flex-wrap:wrap;gap:10px}
+.ngo-ttl{font-size:20px;font-weight:800;letter-spacing:-.01em}
+.insight{background:var(--accent-50);border:1px solid var(--accent-100);border-radius:var(--r-sm);padding:14px;margin-top:20px}
+.insight-l{font-size:10.5px;font-weight:700;text-transform:uppercase;letter-spacing:.05em;color:var(--accent-700);margin-bottom:7px}
+.insight-t{font-size:12px;color:var(--ink-2);line-height:1.6}
+.zone-card{background:var(--surface);border:1px solid var(--line);border-radius:var(--r);overflow:hidden;box-shadow:var(--shadow-sm)}
+#ngo-map{height:340px}
+.map-side-item{padding:12px 13px;border-radius:10px;margin-bottom:8px;cursor:pointer;border:1px solid var(--line);background:var(--surface);transition:.15s}
+.map-side-item:hover{background:var(--accent-50);border-color:var(--accent-100)}
+.msi-n{font-size:13px;font-weight:700}.msi-m{font-size:11px;color:var(--muted);margin-top:2px}
+.map-main{position:relative;min-height:400px}
+#main-map{height:calc(100vh - 62px);width:100%}
+@media(max-width:860px){ #main-map{height:60vh} }
+.map-legend{position:absolute;bottom:18px;right:18px;background:var(--surface);border:1px solid var(--line);border-radius:var(--r-sm);padding:14px 16px;z-index:1000;box-shadow:var(--shadow-md)}
+.mlg-t{font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:.05em;color:var(--muted);margin-bottom:9px}
+.mlg-i{display:flex;align-items:center;gap:9px;margin-bottom:6px;font-size:11.5px;color:var(--ink-2)}
+.mlg-d{width:11px;height:11px;border-radius:50%}
 
-.lov{position:fixed;inset:0;background:rgba(0,102,255,.92);display:none;flex-direction:column;align-items:center;justify-content:center;z-index:9999;gap:10px}
-.sp{width:36px;height:36px;border:3px solid rgba(255,255,255,.2);border-top-color:#fff;border-radius:50%;animation:spin .8s linear infinite}
+/* ══ MODAL ══ */
+.modal{position:fixed;inset:0;background:rgba(15,23,42,.55);backdrop-filter:blur(4px);display:none;align-items:center;justify-content:center;z-index:900;padding:20px}
+.modal.on{display:flex}
+.modal-card{background:var(--surface);border-radius:var(--r-lg);width:100%;max-width:480px;max-height:88vh;overflow-y:auto;box-shadow:var(--shadow-lg);animation:pop .22s cubic-bezier(.2,.9,.3,1.2)}
+@keyframes pop{from{opacity:0;transform:scale(.94)}to{opacity:1;transform:none}}
+.modal-hd{padding:18px 22px;border-bottom:1px solid var(--line-2);display:flex;align-items:center;justify-content:space-between}
+.modal-t{font-size:16px;font-weight:800;letter-spacing:-.01em}
+.modal-x{width:32px;height:32px;border-radius:9px;background:var(--surface-2);color:var(--muted);display:flex;align-items:center;justify-content:center;font-size:15px}
+.modal-x:hover{background:var(--accent-50);color:var(--accent-700)}
+.modal-bd{padding:20px 22px}
+.ba-box{background:var(--accent-50);border:1px solid var(--accent-100);border-radius:var(--r-sm);padding:16px;margin-bottom:16px}
+.ba-grid{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:12px}
+.ba-cell{text-align:center}
+.ba-l{font-size:10.5px;color:var(--muted);font-weight:600;text-transform:uppercase;letter-spacing:.05em;margin-bottom:4px}
+.ba-v{font-size:32px;font-weight:800;letter-spacing:-.02em}
+.ba-row{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.ba-stat{text-align:center;background:var(--surface);border-radius:9px;padding:9px 4px;border:1px solid var(--line)}
+.ba-sv{font-size:15px;font-weight:800;color:var(--accent-700)}
+.ba-sl{font-size:9px;color:var(--muted);text-transform:uppercase;letter-spacing:.04em;margin-top:3px}
+.sim-chk{display:flex;align-items:flex-start;gap:10px;padding:10px 12px;background:var(--surface-2);border-radius:9px;border:1px solid var(--line);cursor:pointer;margin-bottom:6px;transition:.14s}
+.sim-chk:hover{border-color:var(--accent-100)}
+.sim-chk input{margin-top:2px;accent-color:var(--accent)}
+.sim-run{width:100%;padding:11px;background:var(--accent);color:#fff;border-radius:10px;font-size:13px;font-weight:600;margin-top:6px}
+.sim-run:hover{filter:brightness(1.05)}.sim-run:disabled{opacity:.5}
+
+/* ══ LOADER ══ */
+.loader{position:fixed;inset:0;background:var(--accent-700);display:none;flex-direction:column;align-items:center;justify-content:center;z-index:9999;gap:16px;transition:background .5s}
+.loader.on{display:flex}
+.loader-brand{font-size:14px;font-weight:800;color:#fff;letter-spacing:.04em;text-align:center}
+.loader-brand span{opacity:.6;font-weight:500;font-size:11px;display:block;margin-top:3px}
+.loader-kpis{display:grid;grid-template-columns:repeat(4,1fr);gap:1px;background:rgba(255,255,255,.15);border-radius:14px;overflow:hidden;width:min(400px,90vw);margin-bottom:8px}
+.lk{background:rgba(255,255,255,.08);padding:16px 8px;text-align:center}
+.lk-v{font-size:24px;font-weight:800;color:#fff;line-height:1}
+.lk-l{font-size:9px;color:rgba(255,255,255,.6);text-transform:uppercase;letter-spacing:.06em;margin-top:5px}
+.spin{width:34px;height:34px;border:3px solid rgba(255,255,255,.2);border-top-color:#fff;border-radius:50%;animation:spin .8s linear infinite}
 @keyframes spin{to{transform:rotate(360deg)}}
-.lov-step{font-size:14px;font-weight:600;color:#fff}
-.lov-status{font-size:11px;color:rgba(255,255,255,.65);min-height:16px}
-.lov-countdown{font-size:11px;color:rgba(255,255,255,.4);min-height:16px}
-.empty{text-align:center;padding:32px;color:var(--muted);font-size:13px}
-
-/* ── AI Chatbot ─────────────────────────────────────────── */
-.ai-chat{background:#fff;border:1px solid #e5e7eb;border-radius:8px;overflow:hidden}
-.ai-chat-msgs{height:180px;overflow-y:auto;padding:10px 12px;display:flex;flex-direction:column;gap:8px}
-.ai-msg-ai{background:#f0f7ff;border-radius:6px;padding:8px 10px;font-size:12px;color:#111;line-height:1.5;align-self:flex-start;max-width:95%}
-.ai-msg-user{background:#e8f5e9;border-radius:6px;padding:6px 10px;font-size:12px;color:#111;align-self:flex-end;max-width:90%}
-.ai-chat-inp{display:flex;border-top:1px solid #e5e7eb}
-.ai-chat-inp input{flex:1;padding:8px 10px;font-size:12px;border:none;outline:none;font-family:inherit;color:#111}
-.ai-chat-inp button{padding:8px 14px;background:var(--blue);color:#fff;border:none;font-size:12px;font-weight:600;cursor:pointer}
-
-/* ── What-happens panel ──────────────────────────────────── */
-.what-panel{background:#fff;border:1px solid #e5e7eb;border-radius:8px;padding:14px;margin-bottom:12px}
-.what-panel-ttl{font-size:11px;font-weight:700;color:#111;margin-bottom:10px;text-transform:uppercase;letter-spacing:.06em}
-.what-item{display:flex;align-items:flex-start;gap:10px;padding:8px 0;border-bottom:1px solid #f3f4f6}
-.what-item:last-child{border-bottom:none}
-.what-dot{width:8px;height:8px;border-radius:50%;flex-shrink:0;margin-top:4px}
-.what-txt{font-size:12px;color:#374151;line-height:1.5}
-.what-time{font-size:10px;color:#9ca3af;margin-top:2px}
+.loader-step{font-size:14px;font-weight:600;color:#fff}
+.loader-status{font-size:11.5px;color:rgba(255,255,255,.6);min-height:16px}
+.footer{background:var(--surface);border-top:1px solid var(--line);padding:18px 24px;margin-top:32px;display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:10px}
+.foot-b{font-size:13px;font-weight:800}.foot-b em{color:var(--accent);font-style:normal}
+.foot-links{display:flex;gap:18px;font-size:11.5px;color:var(--muted)}
+.foot-links a:hover{color:var(--accent-700)}
 </style>
 </head>
-<body>
+<body data-mode="civic">
 
-<div id="lov" class="lov">
-  <div style="text-align:center;margin-bottom:24px">
-    <div style="font-size:13px;font-weight:700;color:#fff;letter-spacing:.08em;margin-bottom:2px">AREAPULSE CIVICALERT</div>
-    <div style="font-size:11px;color:rgba(255,255,255,.5)">Delhi Municipal Intelligence</div>
+<!-- LOADER -->
+<div id="loader" class="loader">
+  <div class="loader-brand">AREAPULSE CIVICALERT<span>Delhi Municipal Intelligence</span></div>
+  <div class="loader-kpis">
+    <div class="lk"><div class="lk-v" id="lk-areas">70</div><div class="lk-l">Areas</div></div>
+    <div class="lk"><div class="lk-v" id="lk-iss">—</div><div class="lk-l">Issues</div></div>
+    <div class="lk"><div class="lk-v" id="lk-risk">—</div><div class="lk-l">At Risk</div></div>
+    <div class="lk"><div class="lk-v" id="lk-aqi">—</div><div class="lk-l">AQI</div></div>
   </div>
-  <div style="display:grid;grid-template-columns:repeat(4,1fr);gap:1px;background:rgba(255,255,255,.15);border-radius:10px;overflow:hidden;margin-bottom:28px;min-width:380px">
-    <div style="background:rgba(255,255,255,.08);padding:14px 16px;text-align:center">
-      <div style="font-size:28px;font-weight:700;color:#fff;line-height:1" id="lov-k-areas">70</div>
-      <div style="font-size:9px;color:rgba(255,255,255,.5);text-transform:uppercase;letter-spacing:.08em;margin-top:4px">Areas</div>
-    </div>
-    <div style="background:rgba(255,255,255,.08);padding:14px 16px;text-align:center">
-      <div style="font-size:28px;font-weight:700;color:#fff;line-height:1" id="lov-k-issues">—</div>
-      <div style="font-size:9px;color:rgba(255,255,255,.5);text-transform:uppercase;letter-spacing:.08em;margin-top:4px">Issues</div>
-    </div>
-    <div style="background:rgba(255,255,255,.08);padding:14px 16px;text-align:center">
-      <div style="font-size:28px;font-weight:700;color:#fff;line-height:1" id="lov-k-risk">—</div>
-      <div style="font-size:9px;color:rgba(255,255,255,.5);text-transform:uppercase;letter-spacing:.08em;margin-top:4px">At Risk</div>
-    </div>
-    <div style="background:rgba(255,255,255,.08);padding:14px 16px;text-align:center">
-      <div style="font-size:28px;font-weight:700;color:#fff;line-height:1" id="lov-k-aqi">—</div>
-      <div style="font-size:9px;color:rgba(255,255,255,.5);text-transform:uppercase;letter-spacing:.08em;margin-top:4px">AQI</div>
-    </div>
-  </div>
-  <div class="sp"></div>
-  <div class="lov-step" id="lov-step">Running CivicAlert</div>
-  <div class="lov-status" id="lov-status">Connecting to weather API…</div>
-  <div class="lov-countdown" id="lov-countdown"></div>
+  <div class="spin"></div>
+  <div class="loader-step" id="loader-step">Running CivicAlert</div>
+  <div class="loader-status" id="loader-status">Connecting…</div>
 </div>
 
-<div id="bar-live" class="bar-live">
-  <div style="display:flex;align-items:center;gap:12px">
-    <div id="bl-ttl" style="font-size:14px;font-weight:600;color:var(--red)">WEATHER ALERT — DELHI</div>
-    <div id="bl-sub" style="font-size:12px;opacity:.85">AI predictions active</div>
-  </div>
-  <div style="display:flex;gap:10px">
-    <span id="bl-c1" style="padding:3px 12px;border-radius:999px;background:#FEE2E2;border:1px solid #FECACA;font-size:12px;font-weight:600;color:#991B1B">—</span>
-    <span id="bl-c2" style="padding:3px 12px;border-radius:999px;background:#FEE2E2;border:1px solid #FECACA;font-size:12px;font-weight:600;color:#991B1B">—</span>
-  </div>
-</div>
-<div id="bar-fcst" class="bar-fcst">
-  <div style="width:7px;height:7px;border-radius:50%;background:#fb8c00;flex-shrink:0"></div>
-  <div><div style="font-size:12px;font-weight:600;color:#e65100">AI FORECAST — Civic Risk Predicted</div>
-    <div id="bf-sub" style="font-size:11px;color:var(--muted)">—</div></div>
-  <div style="display:flex;gap:20px;margin-left:auto">
-    <div><div id="bf-rain" style="font-size:14px;font-weight:600;color:var(--blue)">—</div><div style="font-size:9px;color:var(--muted);text-transform:uppercase">Peak rain</div></div>
-    <div><div id="bf-time" style="font-size:14px;font-weight:600;color:#e65100">—</div><div style="font-size:9px;color:var(--muted);text-transform:uppercase">At</div></div>
-    <div><div id="bf-temp" style="font-size:14px;font-weight:600;color:var(--red)">—</div><div style="font-size:9px;color:var(--muted);text-transform:uppercase">Max</div></div>
+<!-- EMERGENCY POPUP -->
+<div id="epop" class="epop-wrap">
+  <div class="epop">
+    <div class="ep-ic" id="ep-ic">⚠</div>
+    <div class="ep-body"><div class="ep-t" id="ep-t">Emergency</div><div class="ep-s" id="ep-s">—</div></div>
+    <div class="ep-act">
+      <button class="ep-btn" id="ep-btn" onclick="epopAction()">View</button>
+      <button class="ep-x" onclick="closeEpop()">✕</button>
+    </div>
   </div>
 </div>
 
+<!-- HEADER -->
 <div class="hdr">
-  <div style="display:flex;align-items:center;gap:26px">
-    <div class="logo">Area<span>Pulse</span> CivicAlert</div>
+  <div style="display:flex;align-items:center;gap:22px;min-width:0">
+    <div class="brand"><span class="dot"></span>Area<em>Pulse</em></div>
     <div class="nav">
-      <div class="nt on" id="tab-dash" onclick="showDash()">Dashboard</div>
-      <div class="nt" id="tab-ngo" onclick="showNgo()">NGO View</div>
-      <div class="nt" id="tab-map" onclick="showMap()">Risk Map</div>
+      <div class="nav-t on" id="tab-dash" onclick="showDash()">Dashboard</div>
+      <div class="nav-t" id="tab-ngo" onclick="showNgo()">NGO View</div>
+      <div class="nav-t" id="tab-map" onclick="showMap()">Risk Map</div>
     </div>
   </div>
-  <div style="display:flex;align-items:center;gap:8px">
-    {% if gov %}
-    <div style="display:flex;align-items:center;gap:6px;background:#EFF6FF;border:1px solid #BFDBFE;border-radius:20px;padding:4px 12px">
-      <div style="width:7px;height:7px;border-radius:50%;background:var(--blue)"></div>
-      <span style="font-size:11px;font-weight:600;color:var(--blue)">{{ gov.name }} · {{ gov.area }}</span>
-      <a href="/logout" style="font-size:10px;color:var(--muted);text-decoration:none;margin-left:4px">logout</a>
-    </div>
-    {% endif %}
-    <span id="upd" style="font-size:11px;color:var(--muted)"></span>
-    <button class="btn-ref" onclick="exportPDF()" id="pdf-btn" style="display:flex;align-items:center;gap:5px">
-      <span>📄</span> Export PDF
-    </button>
-    <button class="btn-ref" onclick="run(true)" id="rbtn">Refresh</button>
-    <button class="btn-run" onclick="run(true)">Run Analysis</button>
+  <div class="hdr-right">
+    <span class="sync" id="sync">—</span>
+    <button class="fire-toggle" id="fire-toggle" onclick="toggleFire()"><span class="fi">🔥</span><span id="ft-label">Fire Command</span></button>
+    <button class="btn btn-ghost icon-only" onclick="exportPDF()">📄 PDF</button>
+    <button class="btn btn-primary icon-only" onclick="run(true)" id="rbtn">↻ Refresh</button>
   </div>
 </div>
 
-<!-- HERO — simplified: big temp, condition, prediction -->
-<div class="hero" id="hero-wrap">
-  <div class="hero-bg" id="hero-bg"></div>
-  <div class="hero-c">
-    <div style="flex:1">
-      <div class="h-eyebrow" id="h-eyebrow">Delhi · Live data</div>
-      <div class="h-title" id="h-ttl">Analysing...</div>
-      <div class="h-sub" id="h-sub">Fetching live weather</div>
-      <div class="h-chips" id="h-chips"></div>
-    </div>
-    <!-- Weather stats — temp is dominant -->
-    <div style="display:flex;flex-direction:column;align-items:flex-end;gap:8px">
-      <!-- BIG TEMP -->
-      <div style="display:flex;align-items:baseline;gap:4px">
-        <div style="font-size:52px;font-weight:700;color:#fff;line-height:1;font-variant-numeric:tabular-nums" id="wx-t">—</div>
-        <div style="font-size:18px;color:rgba(255,255,255,.7);font-weight:500">°C</div>
-      </div>
-      <div style="font-size:13px;color:rgba(255,255,255,.75);font-weight:500;text-align:right" id="wx-cond">—</div>
-      <!-- small stats row -->
-      <div style="display:flex;gap:14px;background:rgba(255,255,255,.12);border-radius:8px;padding:8px 14px">
-        <div style="text-align:center">
-          <div style="font-size:15px;font-weight:600;color:#81d4fa;font-variant-numeric:tabular-nums" id="wx-r">—</div>
-          <div style="font-size:9px;color:rgba(255,255,255,.5);text-transform:uppercase;letter-spacing:.06em;margin-top:2px">Rain</div>
-        </div>
-        <div style="width:1px;background:rgba(255,255,255,.15)"></div>
-        <div style="text-align:center">
-          <div style="font-size:15px;font-weight:600;color:#fff;font-variant-numeric:tabular-nums" id="wx-6">—</div>
-          <div style="font-size:9px;color:rgba(255,255,255,.5);text-transform:uppercase;letter-spacing:.06em;margin-top:2px">Next 6h</div>
-        </div>
-        <div style="width:1px;background:rgba(255,255,255,.15)"></div>
-        <div style="text-align:center">
-          <div class="h-wxv" id="wx-a">—</div>
-          <div style="font-size:9px;color:rgba(255,255,255,.5);text-transform:uppercase;letter-spacing:.06em;margin-top:2px">AQI · <span id="wx-a-tier">—</span></div>
-        </div>
-      </div>
-    </div>
-  </div>
+<!-- ALERT STRIP -->
+<div id="strip" class="strip">
+  <div class="pulse"></div>
+  <div><div class="s-ttl" id="st-ttl">ALERT</div></div>
+  <div class="s-sub" id="st-sub"></div>
+  <div class="s-pills"><span class="s-pill" id="st-p1">—</span><span class="s-pill" id="st-p2">—</span></div>
 </div>
 
-<!-- DASHBOARD PAGE -->
-<div id="dash-page" style="background:var(--bg)">
-
-  <div class="body">
-
-    <!-- AI PREDICTION — clean, large font, easy to read -->
-    <div style="background:#fff;border-radius:10px;border:1px solid var(--border);padding:20px 24px;margin-bottom:20px">
-      <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:12px">
-        <div style="display:flex;align-items:center;gap:8px">
-          <div style="width:8px;height:8px;border-radius:50%;background:var(--blue)"></div>
-          <span style="font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.08em;color:var(--blue)" id="ai-mode-text">AI PREDICTION</span>
+<!-- ══ DASHBOARD ══ -->
+<div id="dash-page" class="page on">
+<div class="wrap">
+  <div class="hero">
+    <div class="hero-grid">
+      <div style="flex:1;min-width:240px">
+        <div class="hero-eyebrow" id="h-eyebrow">DELHI · LIVE DATA</div>
+        <div class="hero-ttl" id="h-ttl">Analysing…</div>
+        <div class="hero-sub" id="h-sub">Fetching live weather</div>
+        <div class="hero-chips" id="h-chips"></div>
+      </div>
+      <div class="hero-temp">
+        <div class="hero-tempval"><div class="n" id="wx-t">—</div><div class="u">°C</div></div>
+        <div class="hero-cond" id="wx-cond">—</div>
+        <div class="hero-stats">
+          <div class="hstat"><div class="v" id="wx-r">—</div><div class="l">Rain</div></div>
+          <div class="hstat"><div class="v" id="wx-6">—</div><div class="l">Next 6h</div></div>
+          <div class="hstat"><div class="v" id="wx-a">—</div><div class="l">AQI</div></div>
         </div>
-        <span style="font-size:11px;color:#9ca3af" id="ai-meta">—</span>
-      </div>
-      <!-- Big prediction text -->
-      <div style="font-size:18px;font-weight:500;line-height:1.6;color:#111;margin-bottom:16px;font-family:'Inter',sans-serif" id="ai-stmt">Analysing...</div>
-
-      <div style="margin-top:10px;font-size:11px;color:#9ca3af">
-        XGBoost ML + Groq Llama-4-Scout · <span id='data-src-lbl'>WeatherAPI + Neon Postgres</span>
-      </div>
-    </div>
-    <div style="display:grid;grid-template-columns:1fr 300px;gap:20px;align-items:start">
-      <div>
-        <div style="font-size:10px;font-weight:700;letter-spacing:.12em;text-transform:uppercase;color:var(--blue);margin-bottom:6px" id="cards-label">Predicted civic impact</div>
-        <div style="font-size:11px;color:var(--muted);margin-bottom:14px">Click any card for affected areas and deployment plan</div>
-        <div class="cards" id="cards-grid" style="margin-bottom:0"></div>
-      </div>
-      <div style="position:sticky;top:60px">
-        <div style="font-size:10px;font-weight:700;letter-spacing:.12em;text-transform:uppercase;color:var(--blue);margin-bottom:10px">Emergency Bulletin</div>
-        <div class="bulletin" style="margin-bottom:16px">
-          <div class="bul-icon">AI</div>
-          <div style="flex:1">
-            <div class="bul-lbl">Groq Llama-4-Scout · <span id="ml-b" style="text-transform:none;letter-spacing:0;font-size:10px;font-weight:400"></span></div>
-            <div class="bul-txt" id="blt-txt">Analysing...</div>
-          </div>
-        </div>
-        <div style="font-size:10px;font-weight:700;letter-spacing:.12em;text-transform:uppercase;color:var(--blue);margin-bottom:10px">Live Citizen Reports</div>
-        <div id="live-feed" style="background:var(--card);border-radius:12px;border:0.5px solid var(--border);overflow:hidden"></div>
-        <div style="font-size:10px;color:var(--muted);margin-top:6px;text-align:center">Powered by AreaPulse · AR Camera · WhatsApp · Map Tap</div>
       </div>
     </div>
   </div>
-  <div class="footer">
-    <div><div class="footer-logo">Area<span>Pulse</span> CivicAlert</div>
-      <div style="font-size:11px;margin-top:2px">© 2024 AreaPulse CivicAlert Municipal Governance</div></div>
-    <div class="footer-links">
-      <a href="#">Privacy Policy</a><a href="#">Institutional Terms</a><a href="#">Contact Support</a>
-      <span id="upd2" style="color:var(--muted)"></span>
-    </div>
-  </div>
-</div>
 
-<!-- DETAIL PAGE -->
-<div id="detail-page" class="detail-page">
-  <div class="det-hdr">
-    <div class="det-back" onclick="showDash()">&#8592; Back</div>
+  <div class="simbar">
+    <span class="lbl">Simulate weather:</span>
+    <div class="simbtns">
+      <button class="sbtn on" onclick="setSim(0,this)">Live</button>
+      <button class="sbtn" onclick="setSim(5,this)">Light Rain</button>
+      <button class="sbtn" onclick="setSim(25,this)">Heavy Rain</button>
+      <button class="sbtn" onclick="setSim(40,this)">Thunderstorm</button>
+    </div>
+    <span class="sim-note">Preview how risk scores shift under different conditions</span>
+  </div>
+
+  <div class="pred">
+    <div class="pred-top">
+      <div class="pred-mode"><span class="d"></span><span id="pred-mode-txt">AI Prediction · Monitoring</span></div>
+      <span class="pred-meta" id="pred-meta">—</span>
+    </div>
+    <div class="pred-stmt" id="pred-stmt">Analysing…</div>
+    <div class="pred-foot"><span class="dm"></span>XGBoost ML + Groq Llama-4-Scout · <span id="src-lbl">WeatherAPI + Neon Postgres</span></div>
+  </div>
+
+  <div class="main-grid">
     <div>
-      <div class="det-hdr-title" id="det-title">—</div>
-      <div class="det-hdr-sub" id="det-sub-hdr">—</div>
+      <div class="sec-head">
+        <div class="sec-ttl" id="cards-ttl">Predicted Civic Impact</div>
+        <div class="sec-sub">Tap any card for affected areas & deployment plan</div>
+      </div>
+      <div class="cards" id="cards"></div>
     </div>
-    <div style="margin-left:auto;display:flex;align-items:center;gap:10px">
-      <span id="det-refresh" style="font-size:11px;color:#9ca3af">—</span>
+    <div class="side">
+      <div class="panel">
+        <div class="panel-head"><div class="ico">AI</div><div class="t" id="blt-ttl">Emergency Bulletin</div></div>
+        <div class="panel-body"><div class="bulletin-txt" id="blt">Analysing…</div></div>
+      </div>
+      <div class="panel">
+        <div class="panel-head"><div class="ico" style="background:var(--accent-600)">◉</div><div class="t">Live Citizen Reports</div></div>
+        <div class="feed" id="feed"></div>
+      </div>
     </div>
+  </div>
+</div>
+<div class="footer">
+  <div class="foot-b">Area<em>Pulse</em> CivicAlert</div>
+  <div class="foot-links"><a href="#">Privacy</a><a href="#">Terms</a><a href="#">Support</a><span id="upd2"></span></div>
+</div>
+</div>
+
+<!-- ══ DETAIL ══ -->
+<div id="detail-page" class="page">
+  <div class="det-hdr">
+    <button class="back" onclick="showDash()">← Back</button>
+    <div><div class="t" id="det-title">—</div><div class="s" id="det-sub">—</div></div>
+    <span class="det-refresh" id="det-refresh">—</span>
   </div>
   <div class="det-body">
     <div class="det-main">
-      <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:10px">
-        <div class="det-sec-label">Areas — sorted by risk</div>
-        <div class="det-refresh" id="det-refresh2">just now</div>
-      </div>
+      <div class="sec-head"><div class="sec-ttl">Areas — sorted by risk</div><span class="det-refresh" id="det-refresh2">just now</span></div>
       <div id="det-timeline"></div>
     </div>
-    <div class="det-sidebar">
-      <div class="det-sidebar-section">
-        <div class="det-sidebar-lbl">Map</div>
-        <div class="mini-map"><div id="det-map"></div></div>
+    <div class="det-side">
+      <div class="det-sec"><div class="det-sec-l">Location</div><div class="mini-map"><div id="det-map"></div></div>
+        <div id="det-fire-stations"></div>
       </div>
-      <div class="det-sidebar-section">
-        <div class="det-stat-row"><span class="det-stat-label">Temp</span><span class="det-stat-val red" id="det-temp">—</span></div>
-        <div class="det-stat-row"><span class="det-stat-label">Rain</span><span class="det-stat-val" id="det-rain">—</span></div>
-        <div class="det-stat-row"><span class="det-stat-label">Forecast 6h</span><span class="det-stat-val" id="det-fcst">—</span></div>
-        <div class="det-stat-row"><span class="det-stat-label">Risk</span><span class="det-stat-val" id="det-rlevel">—</span></div>
-        <div class="det-stat-row">
-          <span class="det-stat-label">Confidence</span>
-          <span class="det-stat-val blue" id="det-conf">—</span>
-        </div>
-        <div class="confidence-bar" style="margin-top:8px"><div class="confidence-fill" id="det-conf-bar" style="width:0%"></div></div>
+      <div class="det-sec">
+        <div class="stat-row"><span class="stat-l">Temperature</span><span class="stat-v acc" id="det-temp">—</span></div>
+        <div class="stat-row"><span class="stat-l">Rain now</span><span class="stat-v" id="det-rain">—</span></div>
+        <div class="stat-row"><span class="stat-l">Forecast 6h</span><span class="stat-v" id="det-fcst">—</span></div>
+        <div class="stat-row"><span class="stat-l">Risk tier</span><span class="stat-v" id="det-rlevel">—</span></div>
+        <div class="stat-row"><span class="stat-l">ML Confidence</span><span class="stat-v acc" id="det-conf">—</span></div>
+        <div class="conf-bar"><div class="conf-fill" id="det-conf-bar" style="width:0"></div></div>
       </div>
-      <div class="det-sidebar-section">
-        <div class="opt-box">
-          <div class="opt-box-lbl">AI Recommendation <span class="opt-ai-badge">AI</span></div>
-          <div class="opt-txt" id="opt-txt">Analysing...</div>
-          <button class="opt-btn">Accept & Dispatch</button>
+      <div class="det-sec">
+        <div class="rec-box">
+          <div class="rec-l">AI Recommendation <span class="rec-ai">AI</span></div>
+          <div class="rec-txt" id="rec-txt">Analysing…</div>
+          <button class="rec-btn">Accept & Dispatch</button>
         </div>
       </div>
-
+      <div class="det-sec">
+        <div class="det-sec-l">Ask AreaPulse AI</div>
+        <div class="chat">
+          <div class="chat-head"><div class="ai">AI</div><div class="t">Assistant</div><div class="st">online</div></div>
+          <div class="chat-msgs" id="chat-msgs"></div>
+          <div class="chat-suggest" id="chat-suggest"></div>
+          <div class="chat-in">
+            <input id="chat-input" placeholder="Ask about this risk…" onkeydown="if(event.key==='Enter')sendChat()">
+            <button onclick="sendChat()">➤</button>
+          </div>
+        </div>
+      </div>
     </div>
   </div>
 </div>
 
-<!-- NGO PAGE -->
-<div id="ngo-page" class="ngo-page">
+<!-- ══ NGO ══ -->
+<div id="ngo-page" class="page">
   <div class="ngo-layout">
-    <div class="ngo-sidebar">
-      <div class="ngo-sidebar-lbl">Filter Parameters</div>
-      <div class="filter-group">
-        <div class="filter-label">Department</div>
-        <select class="filter-select" id="ngo-dept-filter" onchange="renderNgo()">
-          <option>All Departments</option><option>DISCOM</option><option>DJB</option><option>MCD</option><option>PWD</option>
+    <div class="side-pane">
+      <div class="sp-l">Filters</div>
+      <div class="fg"><div class="fg-l">Department</div>
+        <select class="sel" id="ngo-dept" onchange="renderNgo()">
+          <option>All Departments</option><option>DISCOM</option><option>DJB</option><option>MCD</option><option>PWD</option><option>Fire Service</option>
         </select>
       </div>
-      <div class="filter-group">
-        <div class="filter-label">Severity</div>
-        <label class="filter-check"><input type="checkbox" id="f-high" checked onchange="renderNgo()"><span>High Criticality</span></label>
-        <label class="filter-check"><input type="checkbox" id="f-med" checked onchange="renderNgo()"><span>Moderate Risk</span></label>
-        <label class="filter-check"><input type="checkbox" id="f-low" onchange="renderNgo()"><span>Monitoring Required</span></label>
-        <button class="filter-btn" onclick="renderNgo()">Apply Filters</button>
+      <div class="fg"><div class="fg-l">Severity</div>
+        <label class="chk"><input type="checkbox" id="f-high" checked onchange="renderNgo()"><span>High criticality</span></label>
+        <label class="chk"><input type="checkbox" id="f-med" checked onchange="renderNgo()"><span>Moderate risk</span></label>
+        <label class="chk"><input type="checkbox" id="f-low" onchange="renderNgo()"><span>Monitoring</span></label>
       </div>
-      <div class="ai-insight-box">
-        <div class="ai-insight-lbl">AI Insight</div>
-        <div class="ai-insight-txt" id="ngo-insight">Analysing resource allocation gaps across active high-impact areas...</div>
-      </div>
+      <div class="insight"><div class="insight-l">AI Insight</div><div class="insight-t" id="ngo-insight">Analysing…</div></div>
     </div>
     <div class="ngo-main">
-      <div class="ngo-header">
-        <div class="ngo-title">Strategic Impact Matrix</div>
-        <div class="ngo-count" id="ngo-count">—</div>
-      </div>
-      <div class="sim-table">
-        <div class="sim-thead">
-          <div class="sim-th">Area Name / Zone</div><div class="sim-th">Primary Threat</div>
-          <div class="sim-th">Recommended Dept</div><div class="sim-th">Impact Score</div><div class="sim-th">Action</div>
-        </div>
-        <div id="sim-tbody"></div>
-      </div>
-      <div class="zone-map-card">
-        <div style="padding:14px 20px;border-bottom:0.5px solid var(--border)">
-          <div class="zone-map-title">Zone Criticality Map</div>
-          <div class="zone-map-sub">Real-time geospatial distribution of Impact Scores across Delhi</div>
-        </div>
+      <div class="ngo-hd"><div class="ngo-ttl">Strategic Impact Matrix</div><div class="sec-sub" id="ngo-count">—</div></div>
+      <div class="tbl"><div class="tbl-scroll">
+        <div class="tbl-h"><div class="th">Area / Zone</div><div class="th">Primary Threat</div><div class="th">Dept</div><div class="th">Score</div><div class="th">Action</div></div>
+        <div id="ngo-tbody"></div>
+      </div></div>
+      <div class="zone-card">
+        <div style="padding:16px 20px;border-bottom:1px solid var(--line)"><div style="font-size:15px;font-weight:800">Zone Criticality Map</div><div class="sec-sub" style="margin-top:2px">Geospatial risk distribution</div></div>
         <div id="ngo-map"></div>
       </div>
     </div>
   </div>
-  <div class="footer">
-    <div class="footer-logo">Area<span>Pulse</span></div>
-    <div class="footer-links"><a href="#">Privacy Policy</a><a href="#">Institutional Terms</a><a href="#">Contact Support</a><span>© 2024 AreaPulse CivicAlert Municipal Governance</span></div>
-  </div>
 </div>
 
-<!-- MAP PAGE -->
-<div id="map-page" class="map-page">
+<!-- ══ MAP ══ -->
+<div id="map-page" class="page">
   <div class="map-layout">
-    <div class="map-sidebar">
-      <div class="map-sidebar-lbl">Critical Areas — Priority Risk Nodes</div>
-      <div id="map-sidebar-list"></div>
-    </div>
+    <div class="side-pane"><div class="sp-l">Priority Risk Nodes</div><div id="map-side"></div></div>
     <div class="map-main">
       <div id="main-map"></div>
       <div class="map-legend">
-        <div class="map-legend-title">Map Legend</div>
-        <div class="map-leg-item"><span class="map-leg-dot" style="background:var(--red)"></span>Critical Risk (Action Required)</div>
-        <div class="map-leg-item"><span class="map-leg-dot" style="background:var(--blue)"></span>Standard Monitoring</div>
-        <div style="font-size:10px;color:var(--muted);margin-top:8px" id="map-sync">Last Synced: just now</div>
+        <div class="mlg-t">Legend</div>
+        <div class="mlg-i"><span class="mlg-d" style="background:var(--accent-700)"></span>Critical (≥75)</div>
+        <div class="mlg-i"><span class="mlg-d" style="background:var(--accent)"></span>Elevated (≥50)</div>
+        <div class="mlg-i"><span class="mlg-d" style="background:var(--accent-200)"></span>Monitoring</div>
       </div>
-      <div class="map-alert-badge" id="map-alert-badge">MUNICIPAL ALERT ACTIVE</div>
     </div>
   </div>
 </div>
 
+<!-- ══ SIMULATE MODAL ══ -->
+<div id="sim-modal" class="modal">
+  <div class="modal-card">
+    <div class="modal-hd"><div class="modal-t" id="sim-area-title">Simulate Repair</div><button class="modal-x" onclick="closeSimulate()">✕</button></div>
+    <div class="modal-bd">
+      <div class="ba-box" id="sim-ba" style="display:none">
+        <div class="ba-grid">
+          <div class="ba-cell"><div class="ba-l">Risk before</div><div class="ba-v" id="sim-before" style="color:var(--accent-700)">—</div></div>
+          <div class="ba-cell"><div class="ba-l">After fix</div><div class="ba-v" id="sim-after" style="color:var(--accent)">—</div></div>
+        </div>
+        <div class="ba-row">
+          <div class="ba-stat"><div class="ba-sv" id="sim-residents">—</div><div class="ba-sl">Residents protected</div></div>
+          <div class="ba-stat"><div class="ba-sv" id="sim-cost">—</div><div class="ba-sl">Repair cost</div></div>
+          <div class="ba-stat"><div class="ba-sv" id="sim-roi">—</div><div class="ba-sl">ROI</div></div>
+        </div>
+        <div style="margin-top:12px;padding-top:12px;border-top:1px solid var(--accent-100);font-size:12.5px;font-weight:700" id="sim-rec">—</div>
+        <div style="font-size:11px;color:var(--muted);margin-top:4px" id="sim-teams">—</div>
+      </div>
+      <div style="font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.05em;color:var(--muted);margin-bottom:9px">Select issues to fix</div>
+      <div id="sim-issues" style="display:flex;flex-direction:column;gap:6px;margin-bottom:14px"></div>
+      <div id="sim-status" style="font-size:12px;color:var(--muted);margin-bottom:10px;min-height:16px"></div>
+      <button class="sim-run" id="sim-run" onclick="runSimulate()">Run Simulation</button>
+    </div>
+  </div>
+</div>
 <script>
+// ═══ FIRE STATION DIRECTORY (from user's official Delhi Fire Service doc) ═══
+const FIRE_STATIONS=[{"name": "Okhla", "div": "South", "phone": "+91-11-26847511", "lat": 28.5355, "lng": 77.2728}, {"name": "Nehru Place", "div": "South", "phone": "+91-11-26445230", "lat": 28.5491, "lng": 77.2533}, {"name": "Mathura Road", "div": "South", "phone": "+91-11-26341301", "lat": 28.57, "lng": 77.25}, {"name": "Bhikaji Cama Place", "div": "South", "phone": "+91-11-26173583", "lat": 28.568, "lng": 77.188}, {"name": "Chanakya Puri", "div": "South", "phone": "+91-11-26112226", "lat": 28.59, "lng": 77.188}, {"name": "Safdarjung", "div": "South", "phone": "+91-11-24611111", "lat": 28.573, "lng": 77.205}, {"name": "Okhla Phase-I", "div": "South", "phone": "+91-11-26371344", "lat": 28.53, "lng": 77.265}, {"name": "Janakpuri", "div": "West", "phone": "+91-11-25522000", "lat": 28.6219, "lng": 77.0878}, {"name": "Najaf Garh", "div": "West", "phone": "+91-11-25012214", "lat": 28.609, "lng": 76.98}, {"name": "Kirti Nagar", "div": "West", "phone": "+91-11-25934846", "lat": 28.655, "lng": 77.14}, {"name": "Shanker Road", "div": "West", "phone": "+91-11-28742222", "lat": 28.638, "lng": 77.19}, {"name": "Prasad Nagar", "div": "West", "phone": "+91-11-25751999", "lat": 28.648, "lng": 77.178}, {"name": "Naraina", "div": "West", "phone": "+91-11-25798798", "lat": 28.63, "lng": 77.14}, {"name": "Dwarka", "div": "West", "phone": "+91-11-28082565", "lat": 28.5823, "lng": 77.05}, {"name": "Connaught Circus", "div": "Central", "phone": "+91-11-23414444", "lat": 28.6315, "lng": 77.2167}, {"name": "Headquarters", "div": "Central", "phone": "+91-11-23412222", "lat": 28.628, "lng": 77.22}, {"name": "Rakab Ganj", "div": "Central", "phone": "+91-11-23719479", "lat": 28.618, "lng": 77.205}, {"name": "Rashtrapati Bhawan", "div": "Central", "phone": "+91-11-23015321", "lat": 28.6143, "lng": 77.1994}, {"name": "Shyama Prasad Mukherjee Marg", "div": "Central", "phone": "+91-11-23975553", "lat": 28.656, "lng": 77.22}, {"name": "Telewara", "div": "Central", "phone": "+91-11-23612755", "lat": 28.666, "lng": 77.21}, {"name": "J.R. Road", "div": "Central", "phone": "+91-11-23672229", "lat": 28.655, "lng": 77.23}, {"name": "Roop Nagar", "div": "Central", "phone": "+91-11-23842505", "lat": 28.682, "lng": 77.202}, {"name": "Jahangir Puri", "div": "Central", "phone": "+91-11-27636006", "lat": 28.728, "lng": 77.165}, {"name": "Shahadara", "div": "East", "phone": "+91-11-22323322", "lat": 28.6695, "lng": 77.2993}, {"name": "Laxmi Nagar", "div": "East", "phone": "+91-11-22417747", "lat": 28.633, "lng": 77.278}, {"name": "Geeta Colony", "div": "East", "phone": "+91-11-22513330", "lat": 28.653, "lng": 77.278}, {"name": "Mandavali Mayur Vihar", "div": "East", "phone": "+91-11-22721190", "lat": 28.6096, "lng": 77.2946}, {"name": "Darya Ganj", "div": "East", "phone": "+91-11-23268219", "lat": 28.642, "lng": 77.244}, {"name": "Shastri Park", "div": "East", "phone": "+91-11-22853933", "lat": 28.668, "lng": 77.255}, {"name": "Gokul Puri", "div": "East", "phone": "+91-11-24928400", "lat": 28.705, "lng": 77.285}, {"name": "Pai Walan", "div": "East", "phone": "+91-11-23244101", "lat": 28.648, "lng": 77.235}, {"name": "Moti Nagar", "div": "North West", "phone": "+91-11-25101151", "lat": 28.658, "lng": 77.142}, {"name": "Keshavpuram", "div": "North West", "phone": "+91-11-27189090", "lat": 28.69, "lng": 77.158}, {"name": "Bawana", "div": "North West", "phone": "+91-11-27752222", "lat": 28.799, "lng": 77.038}, {"name": "Narela", "div": "North West", "phone": "+91-11-27785311", "lat": 28.851, "lng": 77.094}, {"name": "Wazirpur", "div": "North West", "phone": "+91-11-27372621", "lat": 28.69, "lng": 77.16}, {"name": "Jawalapuri", "div": "North West", "phone": "+91-11-25286717", "lat": 28.675, "lng": 77.105}, {"name": "Bhorgarh", "div": "North West", "phone": "+91-11-27784996", "lat": 28.825, "lng": 77.07}, {"name": "Badli", "div": "North West", "phone": "+91-11-27854357", "lat": 28.735, "lng": 77.145}, {"name": "Rohini", "div": "North West", "phone": "+91-11-27561777", "lat": 28.7493, "lng": 77.1}, {"name": "Paschim Vihar", "div": "North West", "phone": "+91-11-25262095", "lat": 28.671, "lng": 77.09}, {"name": "FSMA Rohini", "div": "North West", "phone": "+91-11-27562535", "lat": 28.74, "lng": 77.11}];
+const FIRE_CONTROL_ROOM="101";const FIRE_EMERGENCY="112";const FIRE_EPABX="+91-11-23412222";
+function _hav(a,b,c,d){const R=6371,r=x=>x*Math.PI/180,dla=r(c-a),dlo=r(d-b);const q=Math.sin(dla/2)**2+Math.cos(r(a))*Math.cos(r(c))*Math.sin(dlo/2)**2;return R*2*Math.atan2(Math.sqrt(q),Math.sqrt(1-q));}
+function nearestStations(lat,lng,n){return FIRE_STATIONS.map(s=>({...s,d:_hav(lat,lng,s.lat,s.lng)})).sort((a,b)=>a.d-b.d).slice(0,n||3);}
+</script>
+<script>
+// ═══════════════════════════════════════════════════════════
+//  AreaPulse CivicAlert v6 — dual-mode logic
+// ═══════════════════════════════════════════════════════════
 let D=null,DM=null,NM=null,MM=null,DK=[],NK=[],MK=[];
-const CARD_VISUALS={
-  label_flood:          {emoji:'🌊',bg:'#e3f2fd',sub:'Flood Risk'},
-  label_pothole_worsen: {emoji:'🕳️',bg:'#e3f2fd',sub:'Road Damage'},
-  label_sewage_overflow:{emoji:'🚰',bg:'#e3f2fd',sub:'Sewage Alert'},
-  label_garbage_flood:  {emoji:'🗑️',bg:'#e3f2fd',sub:'Waste Overflow'},
-  label_elec_hazard:    {emoji:'⚡',bg:'#e3f2fd',sub:'Power Hazard'},
-  label_tree_fall:      {emoji:'🌳',bg:'#e3f2fd',sub:'Structural Risk'},
-  label_traffic_block:  {emoji:'🚦',bg:'#e3f2fd',sub:'Road Block'},
-  label_water_supply:   {emoji:'💧',bg:'#e3f2fd',sub:'Water Risk'},
-};
+let USER_LAT=null,USER_LNG=null,_sim=0,MODE='civic',_curLabel=null,_epopTarget=null;
+const g=id=>document.getElementById(id);
 
-const GOV={
-  logged_in:{{ 'true' if gov else 'false' }},
-  name:"{{ gov.name if gov else '' }}",
-  authority:"{{ gov.authority if gov else '' }}",
-  area:"{{ gov.area if gov else '' }}",
-  lat:{{ gov.lat if gov else 28.6139 }},
-  lng:{{ gov.lng if gov else 77.2090 }},
-  tags:{{ gov.tags | tojson if gov else '[]' }},
-};
-
-const WX={
-  storm:'https://images.unsplash.com/photo-1561484930-998b6a7b22e8?w=1400&q=75',
-  rain:'https://images.unsplash.com/photo-1534274988757-a28bf1a57c17?w=1400&q=75',
-  heat:'https://images.unsplash.com/photo-1504701954957-2010ec3bcec1?w=1400&q=75',
-  cloud:'https://images.unsplash.com/photo-1516912481808-3406841bd33c?w=1400&q=75',
-  clear:'https://images.unsplash.com/photo-1464822759023-fed622ff2c3b?w=1400&q=75',
-};
 const LD={
-  label_flood:          {name:'Waterlogging / Flood',  dept:'DJB + PWD',       short:'Flood',      threat:'Structural Flood Risk'},
-  label_pothole_worsen: {name:'Pothole & Road Damage', dept:'MCD Roads + PWD', short:'Roads',      threat:'Pothole Density High'},
-  label_sewage_overflow:{name:'Sewage Overflow',       dept:'DJB',             short:'Sewage',     threat:'Sanitation Backlog'},
-  label_garbage_flood:  {name:'Garbage / Waste',       dept:'MCD Sanitation',  short:'Garbage',    threat:'Waste Accumulation'},
-  label_elec_hazard:    {name:'Electrical Hazard',     dept:'DISCOM',          short:'Electrical', threat:'Grid Overload Potential'},
-  label_tree_fall:      {name:'Tree Fall / Structural',dept:'MCD + NDRF',      short:'Tree Fall',  threat:'Storm Structural Damage'},
-  label_traffic_block:  {name:'Traffic Disruption',    dept:'Traffic Police',  short:'Traffic',    threat:'Waterlog Road Closure'},
-  label_water_supply:   {name:'Water Supply Risk',     dept:'DJB Water Board', short:'Water',      threat:'Contamination Risk'},
+  label_flood:          {emoji:'🌊',name:'Waterlogging / Flood',  dept:'DJB + PWD',                   short:'Flood',   threat:'Structural Flood Risk'},
+  label_pothole_worsen: {emoji:'🕳️',name:'Pothole & Road Damage', dept:'MCD Roads + PWD',             short:'Roads',   threat:'Pothole Density High'},
+  label_sewage_overflow:{emoji:'🚰',name:'Sewage Overflow',       dept:'DJB',                         short:'Sewage',  threat:'Sanitation Backlog'},
+  label_garbage_flood:  {emoji:'🗑️',name:'Garbage / Waste',       dept:'MCD Sanitation',              short:'Garbage', threat:'Waste Accumulation'},
+  label_elec_hazard:    {emoji:'⚡',name:'Electrical Hazard',     dept:'DISCOM',                      short:'Electric',threat:'Grid Overload Potential'},
+  label_fire:           {emoji:'🔥',name:'Fire Risk',             dept:'Delhi Fire Service + DISCOM', short:'Fire',    threat:'Fire / Wildfire Hazard'},
 };
+const RISK_THRESHOLD=10; // single source of truth: cards AND detail both use this
 
-function hi(s){return s>=50;}
-function sc(s){return hi(s)?'var(--red)':'var(--blue)';}
-function rl(s){return s>=75?'Critical':s>=50?'High risk':s>=25?'Monitoring':'Low';}
-function g(id){return document.getElementById(id);}
-
-const _TIMEOUT_MS=35000,_MAX_RETRIES=2,_RETRY_GAP=3000;
-const _STEPS=['Waking up server…','Fetching live weather…','Loading civic issues…','Running ML model…','Generating AI bulletin…','Almost done…'];
-let _stepTimer=null,_countTimer=null;
-
-function _showLoading(){
-  const lov=g('lov');lov.style.display='flex';
-  let idx=0;
-  g('lov-step').textContent='Running CivicAlert';
-  g('lov-status').textContent=_STEPS[0];
-  g('lov-countdown').textContent='';
-  _stepTimer=setInterval(()=>{idx=Math.min(idx+1,_STEPS.length-1);g('lov-status').textContent=_STEPS[idx];},5000);
-  let elapsed=0;
-  _countTimer=setInterval(()=>{elapsed++;const rem=Math.max(0,Math.round(_TIMEOUT_MS/1000)-elapsed);g('lov-countdown').textContent=rem>2?`timeout in ${rem}s`:'almost there…';},1000);
+function riskClass(s){return s>=75?'crit':s>=50?'high':s>=25?'med':'low';}
+function tier(s){return s>=75?'Critical':s>=50?'High':s>=25?'Moderate':'Low';}
+function fillColor(s){
+  if(MODE==='fire')return s>=75?'#B91C1C':s>=50?'#DC2626':s>=25?'#E5484D':'#FCA5A5';
+  return s>=75?'#175CD3':s>=50?'#1570EF':s>=25?'#2E90FA':'#A9CDF7';
 }
-function _hideLoading(){
-  clearInterval(_stepTimer);clearInterval(_countTimer);
-  _stepTimer=null;_countTimer=null;
-  g('lov').style.display='none';
-  g('rbtn').disabled=false;
+function textColor(s){
+  if(MODE==='fire')return s>=75?'#B91C1C':s>=50?'#DC2626':s>=25?'#E5484D':'#94A3B8';
+  return s>=75?'#175CD3':s>=50?'#1570EF':s>=25?'#2E90FA':'#94A3B8';
 }
-function _updateRetryMsg(attempt){
-  g('lov-status').textContent=`Retry ${attempt} of ${_MAX_RETRIES} — server warming up…`;
-  g('lov-countdown').textContent=`next attempt in ${_RETRY_GAP/1000}s`;
-}
+// score for a label in a given area — fire uses fire_score, others use scores{}
+function areaScore(a,label){return label==='label_fire'?(a.fire_score!=null?a.fire_score:(a.scores?.label_fire||0)):(a.scores?.[label]||0);}
+// count areas above threshold for a label — THIS drives both card badge and detail
+function countAreas(label){return D?D.areas.filter(a=>areaScore(a,label)>=RISK_THRESHOLD).length:0;}
+function peakScore(label){return D?Math.max(0,...D.areas.map(a=>areaScore(a,label))):0;}
 
-async function _doFetch(force){
-  const ctrl=new AbortController();
-  const tid=setTimeout(()=>ctrl.abort(),_TIMEOUT_MS);
-  const endpoint='/api/predict-for-officer';
-  const payload={force_refresh:force,...(USER_LAT!==null?{lat:USER_LAT,lng:USER_LNG}:{})};
-  try{
-    const r=await fetch(endpoint,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(payload),signal:ctrl.signal});
-    clearTimeout(tid);
-    if(!r.ok)throw new Error(`Server returned ${r.status}`);
-    return await r.json();
-  }catch(e){clearTimeout(tid);throw e;}
-}
+// ── LOADER ──
+const _STEPS=['Waking server…','Fetching live weather…','Loading civic issues…','Running ML model…','Scoring fire risk…','Generating bulletin…'];
+let _st=null;
+function showLoad(){g('loader').classList.add('on');let i=0;g('loader-step').textContent='Running CivicAlert';g('loader-status').textContent=_STEPS[0];_st=setInterval(()=>{i=Math.min(i+1,_STEPS.length-1);g('loader-status').textContent=_STEPS[i];},4200);}
+function hideLoad(){clearInterval(_st);g('loader').classList.remove('on');g('rbtn').disabled=false;}
 
-async function run(force=false){
-  g('rbtn').disabled=true;
-  _showLoading();
-  let data=null,lastErr='';
-  for(let attempt=0;attempt<=_MAX_RETRIES;attempt++){
-    if(attempt>0){_updateRetryMsg(attempt);await new Promise(res=>setTimeout(res,_RETRY_GAP));}
+// ── FETCH (always force_refresh — no stale cache) ──
+async function run(force=true){
+  g('rbtn').disabled=true;showLoad();
+  const payload={force_refresh:true,...(USER_LAT!==null?{lat:USER_LAT,lng:USER_LNG}:{}),...(_sim?{rain_override_mm:_sim}:{})};
+  let data=null,err='';
+  for(let a=0;a<=2;a++){
+    if(a>0){g('loader-status').textContent=`Retry ${a}/2 — server warming…`;await new Promise(r=>setTimeout(r,2500));}
     try{
-      data=await _doFetch(force);
-      if(data&&data.error){lastErr=data.error;data=null;continue;}
+      const ctrl=new AbortController();const tid=setTimeout(()=>ctrl.abort(),35000);
+      const r=await fetch('/api/predict-for-officer',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(payload),signal:ctrl.signal});
+      clearTimeout(tid);
+      if(!r.ok)throw new Error('Server '+r.status);
+      data=await r.json();
+      if(data&&data.error){err=data.error;data=null;continue;}
       break;
-    }catch(e){
-      lastErr=e.name==='AbortError'?`Timed out after ${_TIMEOUT_MS/1000}s (server may be starting up)`:`Network error: ${e.message}`;
-      data=null;
-    }
+    }catch(e){err=e.name==='AbortError'?'Timed out (server starting up)':'Network: '+e.message;data=null;}
   }
-  _hideLoading();
-  if(data){D=data;if(data.warning)g('blt-txt').textContent='⚠ '+data.warning;renderAll(D);return;}
-  g('blt-txt').textContent=`⚠ ${lastErr}`;
-  if(D){g('h-sub').textContent='⚠ Live refresh failed — showing last known data. Click Refresh to retry.';}
-  else{g('h-ttl').textContent='Connection issue';g('h-sub').textContent=lastErr+' — click Refresh to retry.';}
+  hideLoad();
+  if(data){D=data;renderAll();return;}
+  g('h-ttl').textContent='Connection issue';g('h-sub').textContent=err+' — click Refresh.';g('blt').textContent='⚠ '+err;
 }
 
-const AQI_TIERS=[
-  {max:50,  label:'Good',         cls:'aqi-good'},
-  {max:100, label:'Satisfactory', cls:'aqi-satis'},
-  {max:200, label:'Moderate',     cls:'aqi-mod'},
-  {max:300, label:'Poor',         cls:'aqi-poor'},
-  {max:400, label:'Very Poor',    cls:'aqi-vpoor'},
-  {max:9999,label:'Severe',       cls:'aqi-severe'},
-];
+const AQI=[{m:50,l:'Good'},{m:100,l:'Satisfactory'},{m:200,l:'Moderate'},{m:300,l:'Poor'},{m:400,l:'Very Poor'},{m:9999,l:'Severe'}];
 
-function renderAll(d){
-  const w=d.weather,a=d.aqi;
-  // isNow: true only for real active events (rain/thunder/heat/wind), not fog/mist alone
-  const isNow=(w.storm_now&&!w.fog_now)||(w.has_thunder||w.curr_rain>0||w.wind_hazard||w.heat_hazard),isFcst=!isNow&&w.weather_coming;
+// ── RENDER ALL ──
+function renderAll(){
+  const d=D,w=d.weather,a=d.aqi;
+  const isNow=(w.storm_now&&!w.fog_now)||w.has_thunder||w.curr_rain>0||w.wind_hazard||w.heat_hazard;
+  const isFcst=!isNow&&w.weather_coming;
 
-  let bg=WX.cloud;
-  if(w.has_thunder||w.curr_rain>10)bg=WX.storm;
-  else if(w.curr_rain>0)bg=WX.rain;
-  else if(w.curr_temp>=40)bg=WX.heat;
-  else bg=WX.clear;
-  g('hero-bg').style.backgroundImage=`url('${bg}')`;
-
+  // Alert strip
   if(isNow){
-    g('bar-live').classList.add('on');g('bar-fcst').classList.remove('on');
-    let ti='WEATHER ALERT — DELHI';
-    if(w.has_thunder)ti='THUNDERSTORM — DELHI';
-    else if(w.curr_rain>10)ti='HEAVY RAIN — DELHI';
-    else if(w.curr_rain>0)ti='RAIN — DELHI';
-    else if(w.wind_hazard)ti='HIGH WINDS — DELHI';
-    else if(w.curr_temp>=44)ti='EXTREME HEAT — DELHI';
-    else if(w.curr_temp>=40)ti='HEATWAVE — DELHI';
-    g('bl-ttl').textContent=ti;g('bl-sub').textContent=w.current_condition;
-    g('bl-c1').textContent=w.curr_rain>0?w.curr_rain+'mm/hr':w.curr_temp+'°C';
-    g('bl-c2').textContent=d.total_at_risk+' areas at risk';
+    g('strip').classList.add('on');
+    let t='WEATHER ALERT — DELHI';
+    if(w.has_thunder)t='THUNDERSTORM — DELHI';else if(w.curr_rain>10)t='HEAVY RAIN — DELHI';
+    else if(w.curr_rain>0)t='RAIN — DELHI';else if(w.wind_hazard)t='HIGH WINDS — DELHI';
+    else if(w.curr_temp>=44)t='EXTREME HEAT — DELHI';else if(w.curr_temp>=40)t='HEATWAVE — DELHI';
+    g('st-ttl').textContent=t;g('st-sub').textContent=w.current_condition;
+    g('st-p1').textContent=w.curr_rain>0?w.curr_rain+'mm/hr':w.curr_temp+'°C';
+    g('st-p2').textContent=(d.total_at_risk||0)+' areas at risk';
   }else if(isFcst){
-    g('bar-live').classList.remove('on');g('bar-fcst').classList.add('on');
-    g('bf-sub').textContent=w.forecast_summary||'Weather forecast today';
-    g('bf-rain').textContent=(w.max_3h_rain||0)+'mm';
-    g('bf-time').textContent=w.worst_rain_time||'—';
-    g('bf-temp').textContent=(w.max_temp_24h||w.curr_temp)+'°C';
-  }else{g('bar-live').classList.remove('on');g('bar-fcst').classList.remove('on');}
+    g('strip').classList.add('on');
+    g('st-ttl').textContent='AI FORECAST — DELHI';g('st-sub').textContent=w.forecast_summary||'Forecast today';
+    g('st-p1').textContent=(w.max_3h_rain||0)+'mm peak';g('st-p2').textContent=(w.max_temp_24h||w.curr_temp)+'°C max';
+  }else{g('strip').classList.remove('on');}
 
+  // Hero
   const dateStr=new Date().toLocaleDateString('en-IN',{weekday:'long',day:'numeric',month:'long'}).toUpperCase();
-  const locLabel=USER_LAT!==null?`YOUR LOCATION · ${USER_LAT.toFixed(2)}°N`:'DELHI · ALL AREAS';
-  const cacheAge=d.cache_age_s||0;
-  const cacheLabel=d.cached?(cacheAge>90?`CACHED · ${Math.round(cacheAge/60)}m ago`:'CACHED · just now'):'LIVE DATA';
-  const eyebrowEl=g('h-eyebrow');
-  eyebrowEl.textContent=`${locLabel} · ${dateStr} · ${cacheLabel}`;
-  eyebrowEl.style.color=(d.cached&&cacheAge>90)?'#f39c12':'';
-
-  g('h-ttl').textContent=w.summary;
-  g('h-sub').textContent=USER_LAT!==null
-    ?`Live weather at your location · AI monitoring ${d.issues_analysed} open civic issues across 36 Delhi areas`
-    :`AI monitoring ${d.issues_analysed} open civic issues across 36 Delhi areas`;
+  const loc=USER_LAT!==null?`YOUR LOCATION · ${USER_LAT.toFixed(2)}°N`:'DELHI · ALL AREAS';
+  const cacheLbl=d.cached?(d.cache_age_s>90?`CACHED ${Math.round(d.cache_age_s/60)}m`:'CACHED'):'LIVE DATA';
+  g('h-eyebrow').textContent=`${loc} · ${dateStr} · ${cacheLbl}`;
+  g('h-ttl').textContent=w.summary||w.current_condition;
+  g('h-sub').textContent=`AI monitoring ${d.issues_analysed} open civic issues across ${d.areas.length} Delhi areas`;
 
   const chips=[];
-  if(w.curr_rain>10)chips.push({t:w.curr_rain+'mm/hr rain',c:'r'});
-  else if(w.curr_rain>0)chips.push({t:'Rain now',c:'a'});
-  if(w.wind_hazard)chips.push({t:'Gusts '+w.curr_gust+'km/h',c:'a'});
-  if(w.curr_temp>=40)chips.push({t:'Heatwave '+w.curr_temp+'°C',c:'a'});
-  if(isFcst&&w.forecast_summary)chips.push({t:w.forecast_summary,c:'a'});
-  if(!chips.length)chips.push({t:w.current_condition,c:''});
-  chips.push({t:d.issues_analysed+' issues',c:''});
-  chips.push({t:d.ml_active?'ML Active':'Rule-Based',c:''});
-  g('h-chips').innerHTML=chips.map(c=>`<span class="hc${c.c?' hc-'+c.c:''}">${c.t}</span>`).join('');
+  if(w.curr_rain>0)chips.push({t:'🌧 '+w.curr_rain+'mm/hr',a:w.curr_rain>10});
+  if(w.wind_hazard)chips.push({t:'💨 '+w.curr_gust+'km/h',a:true});
+  if(w.curr_temp>=40)chips.push({t:'🌡 Heatwave '+w.curr_temp+'°C',a:true});
+  else if(isFcst&&w.forecast_summary)chips.push({t:w.forecast_summary,a:true});
+  if(!chips.length)chips.push({t:w.current_condition,a:false});
+  chips.push({t:d.issues_analysed+' issues',a:false});
+  chips.push({t:d.ml_active?'ML Active':'Rule-based',a:false});
+  const fireCount=countAreas('label_fire');
+  if(fireCount>0)chips.push({t:'🔥 '+fireCount+' fire-risk areas',a:true});
+  g('h-chips').innerHTML=chips.map(c=>`<span class="hchip${c.a?' alert':''}">${c.t}</span>`).join('');
 
+  g('wx-t').textContent=Math.round(w.curr_temp);
+  g('wx-cond').textContent=w.current_condition+(w.curr_temp>=44?' · EXTREME HEAT':w.curr_temp>=40?' · HEATWAVE':'');
   g('wx-r').textContent=w.curr_rain+'mm';
-  g('wx-r').style.color=w.curr_rain>5?'#ff5252':'#81d4fa';
   g('wx-6').textContent=(w.rain_next_6h!=null?w.rain_next_6h:'—')+'mm';
-  g('wx-t').textContent=w.curr_temp;
-  // colour temp by heat level
-  const wxT=g('wx-t');
-  wxT.style.color=w.curr_temp>=44?'#ff5252':w.curr_temp>=40?'#ff8f00':'#fff';
-  // condition text under temp
-  const wxCond=g('wx-cond');if(wxCond){
-    const heatTag=w.curr_temp>=44?' · EXTREME HEAT':w.curr_temp>=40?' · HEATWAVE':'';
-    wxCond.textContent=(w.current_condition||'—')+heatTag;
-    wxCond.style.color=w.curr_temp>=40?'#ffa726':'rgba(255,255,255,.75)';
-  }
+  g('wx-a').textContent=(a&&a.aqi)?a.aqi:'—';
 
-  if(a&&a.aqi){
-    const tier=AQI_TIERS.find(t=>a.aqi<=t.max)||AQI_TIERS[5];
-    const wxAEl=g('wx-a');
-    wxAEl.textContent=a.aqi;wxAEl.className='h-wxv '+tier.cls;
-    const tierLbl=g('wx-a-tier');if(tierLbl)tierLbl.textContent=tier.label;
-    const kAqi=g('k-aqi');if(kAqi){kAqi.textContent=a.aqi;kAqi.className=tier.cls;}
-  }
+  const now=new Date();const hhmm=`${now.getHours()}:${String(now.getMinutes()).padStart(2,'0')} IST`;
+  g('sync').textContent='Synced '+hhmm;g('upd2').textContent='Synced '+hhmm;
+  g('pred-meta').textContent=`Updated ${hhmm} · ${d.issues_analysed} issues`;
+  g('pred-mode-txt').textContent=(MODE==='fire'?'Fire Command · ':'AI Prediction · ')+(isNow?'Live Now':isFcst?'Forecast':'Monitoring');
+  g('blt').textContent=d.ai_bulletin||'No bulletin available.';
+  g('lk-areas').textContent=d.areas.length;g('lk-iss').textContent=d.issues_analysed;
+  g('lk-risk').textContent=d.areas.filter(x=>x.overall_risk>=RISK_THRESHOLD).length;if(a&&a.aqi)g('lk-aqi').textContent=a.aqi;
 
-  const kCrit=g('k-crit');if(kCrit)kCrit.textContent=d.areas.length;
-  const kRisk=g('k-risk');if(kRisk)kRisk.textContent=d.areas.filter(a=>a.overall_risk>=1).length;
-  const kIss=g('k-iss');if(kIss)kIss.textContent=d.issues_analysed;
-  const top=d.areas[0];
-  const kThr=g('k-thr');if(top&&kThr){const tr=Object.entries(top.scores||{}).sort((a,b)=>b[1]-a[1])[0];kThr.textContent=tr&&tr[1]>0?LD[tr[0]]?.short||tr[0]:'—';}
-  const mlB=g('ml-b');if(mlB)mlB.textContent=d.ml_active?'ML Active':'Rule-Based';
-  const now=new Date();
-  const hhmm=`${now.getHours()}:${String(now.getMinutes()).padStart(2,'0')} IST`;
-  g('upd').textContent=`Last synced: ${hhmm}`;
-  // update loading screen stats for next load
-  const lovAreas=g('lov-k-areas');const lovIss=g('lov-k-issues');
-  const lovRisk=g('lov-k-risk');const lovAqi=g('lov-k-aqi');
-  if(lovAreas)lovAreas.textContent=d.areas.length;
-  if(lovIss)lovIss.textContent=d.issues_analysed;
-  if(lovRisk)lovRisk.textContent=d.areas.filter(x=>x.overall_risk>=1).length;
-  if(lovAqi&&d.aqi&&d.aqi.aqi)lovAqi.textContent=d.aqi.aqi;
-  const upd2El=g('upd2');if(upd2El)upd2El.textContent=`Last synced: ${hhmm}`;
-  const bltEl=g('blt-txt');if(bltEl)bltEl.textContent=d.ai_bulletin;
-  const modeEl=g('ai-mode-text');
-  if(isNow)modeEl.textContent='AI PREDICTION · LIVE NOW';
-  else if(isFcst)modeEl.textContent='AI PREDICTION · FORECAST MODE';
-  else modeEl.textContent='AI PREDICTION · MONITORING';
-  g('ai-meta').textContent=`Updated ${hhmm} · ${d.issues_analysed} issues analysed`;
-
-  buildAiStmt(d,w,isNow,isFcst);
-  buildLiveFeed(d.areas);
-  g('cards-label').textContent=isNow?'Live civic impact — happening now':isFcst?'Predicted civic impact — when weather arrives':'Current civic risk monitoring';
-  buildCards(d.areas,d.label_summary||{});
+  buildStmt(d,w,isNow,isFcst);
+  buildCards();
+  buildFeed(d.areas);
+  checkEmergency(w,isNow,isFcst);
 }
 
-function renderForecastChart(w){
-  const precip=w.hourly_precip_12h;
-  const wrap=g('fchart-wrap');
-  if(!wrap)return;
-  if(!precip||!precip.length){wrap.style.display='none';return;}
-  const totalRain=precip.reduce((a,b)=>a+(b||0),0);
-  wrap.style.display='block';
-  if(!_fchartOpen){const b=g('fchart-body');if(b){b.style.maxHeight='0';b.style.overflow='hidden';}g('fchart-toggle-btn').textContent='Show ▼';}
-  if(totalRain===0){
-    const rainNow=w.curr_rain>0;
-    const msg=rainNow?'Rain detected now ('+w.curr_rain+'mm/hr) — forecast shows clearing ahead':'No precipitation in next 12 hours';
-    g('fchart-bars').innerHTML='<div style="width:100%;height:64px;display:flex;align-items:center;justify-content:center;background:#F8FAFC;border-radius:6px;border:1px dashed #CBD5E1"><span style="font-size:12px;color:#374151;font-weight:500">'+msg+'</span></div>';
-    g('fchart-summary').textContent=w.forecast_summary||'';
-    return;
+function buildStmt(d,w,isNow,isFcst){
+  let s='';
+  if(MODE==='fire'){
+    const fc=countAreas('label_fire'),peak=peakScore('label_fire');
+    const topFire=[...d.areas].sort((a,b)=>areaScore(b,'label_fire')-areaScore(a,'label_fire'))[0];
+    if(fc>0){
+      const causes=(topFire&&topFire.fire_causes||[]).slice(0,2).join(', ');
+      s=`<b>${fc} area${fc>1?'s':''}</b> flagged for fire risk (peak ${peak}/100). Highest: <b>${topFire.area}</b>${causes?` — ${causes}`:''}. Fire teams should pre-position; tap an area for the nearest station.`;
+    }else if(w.curr_temp>=40){
+      s=`Heatwave ${w.curr_temp}°C raises baseline ignition risk across aged wiring and dense-fuel zones. No area above threshold yet — monitoring for sparks and open burning.`;
+    }else{
+      s=`No active fire threats. Dry-season baseline monitoring across ${d.areas.length} areas. Fire model watches for exposed wiring, heat, and fuel proximity even in clear weather.`;
+    }
+    g('pred-stmt').innerHTML=s;return;
   }
-  const maxMm=Math.max(...precip,0.1);
-  const peakIdx=precip.indexOf(Math.max(...precip));
-  const now=new Date();
-  let html='';
-  for(let i=0;i<precip.length;i++){
-    const mm=precip[i]||0;
-    const pct=Math.max((mm/maxMm)*100,mm>0?6:3);
-    const hr=new Date(now.getTime()+i*3600000).toLocaleTimeString('en-IN',{hour:'2-digit',hour12:true}).replace(' ','').toLowerCase();
-    const cls=mm===0?'dry':i===peakIdx?'peak':'wet';
-    const mmLbl=mm>0.3?mm.toFixed(1):'';
-    html+=`<div class="fchart-col"><div class="fchart-mm">${mmLbl}</div><div class="fchart-bar ${cls}" style="height:${pct}%"></div><div class="fchart-hr">${i===0?'now':hr}</div></div>`;
-  }
-  g('fchart-bars').innerHTML=html;
-  g('fchart-summary').textContent=w.forecast_summary||'';
-}
-
-const AI_STRIP_META={
-  label_flood:           {icon:'🌊',name:'Waterlogging',   dept:'DJB + PWD'},
-  label_pothole_worsen:  {icon:'🕳', name:'Pothole damage', dept:'MCD Roads'},
-  label_sewage_overflow: {icon:'🚨',name:'Sewage overflow', dept:'DJB'},
-  label_garbage_flood:   {icon:'🗑', name:'Garbage flood',  dept:'MCD Sanitation'},
-  label_elec_hazard:     {icon:'⚡',name:'Elec hazard',    dept:'DISCOM'},
-};
-
-function renderAiStrip(d,isNow,isFcst){
   const ls=d.label_summary||{};
-  const strip=g('ai-strip');
-  if(!strip)return;
-  strip.style.display='block';
-  if(!_aiStripOpen){const b=g('ai-strip-body');if(b){b.style.maxHeight='0';b.style.overflow='hidden';}const btn=g('ai-strip-toggle-btn');if(btn)btn.textContent='Show ▼';}
-
-  const modeEl=g('ai-strip-mode');
-  if(modeEl){
-    if(isNow){modeEl.textContent='Live now';modeEl.className='ai-mode-pill ai-mode-live';}
-    else if(isFcst){modeEl.textContent='Forecast';modeEl.className='ai-mode-pill ai-mode-fcst';}
-    else{modeEl.textContent='Monitoring';modeEl.className='ai-mode-pill ai-mode-idle';}
-  }
-
-  const scoresEl=g('ai-strip-scores');
-  if(scoresEl){
-    scoresEl.innerHTML=Object.entries(AI_STRIP_META).map(([key,meta])=>{
-      const score=ls[key]?ls[key].max:0;
-      const color=score>=70?'#c62828':score>=40?'#e65100':'#1565c0';
-      return `<div style="background:#F9FAFB;border:1px solid rgba(0,0,0,.08);border-radius:10px;padding:12px 14px">
-        <div style="font-size:16px;margin-bottom:5px">${meta.icon}</div>
-        <div style="font-size:10px;color:#374151;text-transform:uppercase;letter-spacing:.06em;margin-bottom:3px;font-weight:600">${meta.name}</div>
-        <div style="font-size:22px;font-weight:700;line-height:1;color:${color};font-variant-numeric:tabular-nums">${score}</div>
-        <div style="font-size:10px;color:#6B7280;margin-top:3px;font-weight:500">${meta.dept}</div>
-        <div style="background:#E5E7EB;border-radius:2px;height:3px;margin-top:6px;overflow:hidden">
-          <div style="width:${score}%;height:100%;border-radius:2px;background:${color}"></div>
-        </div>
-      </div>`;
-    }).join('');
-  }
-
-  const now=new Date();
-  const hhmm=`${now.getHours()}:${String(now.getMinutes()).padStart(2,'0')} IST`;
-  const metaEl=g('ai-strip-meta');const bulEl=g('ai-strip-bul');
-  if(metaEl)metaEl.textContent=`Updated ${hhmm} · ${d.issues_analysed} issues`;
-  if(bulEl)bulEl.textContent=d.ai_bulletin||'No bulletin available.';
-}
-
-let _fchartOpen=false;
-function toggleFchart(){
-  _fchartOpen=!_fchartOpen;
-  const body=g('fchart-body'),btn=g('fchart-toggle-btn');
-  body.style.maxHeight=_fchartOpen?body.scrollHeight+'px':'0';
-  body.style.overflow='hidden';
-  btn.textContent=_fchartOpen?'Hide ▲':'Show ▼';
-}
-
-let _aiStripOpen=false;
-function toggleAiStrip(){
-  _aiStripOpen=!_aiStripOpen;
-  const body=g('ai-strip-body'),btn=g('ai-strip-toggle-btn');
-  body.style.maxHeight=_aiStripOpen?body.scrollHeight+'px':'0';
-  body.style.overflow='hidden';
-  btn.textContent=_aiStripOpen?'Hide ▲':'Show ▼';
-}
-
-function buildAiStmt(d,w,isNow,isFcst){
-  const ls=d.label_summary||{};
-  const topLabel=Object.entries(ls).filter(([_,v])=>v.max>20).sort((a,b)=>b[1].max-a[1].max)[0];
-  let stmt='';
+  const top=Object.keys(LD).filter(l=>l!=='label_fire').map(l=>({l,s:peakScore(l)})).sort((a,b)=>b.s-a.s)[0];
   if(isNow){
-    if(w.has_thunder){const atRisk=d.areas.filter(a=>a.overall_risk>=1).length;stmt=`<span class="red">Thunderstorm</span> active now. ${atRisk} Delhi areas at immediate risk. Areas with poor drainage and open sewage issues face flooding.`;}
-    else if(w.curr_rain>15)stmt=`Heavy rain (<span class="red">${w.curr_rain}mm/hr</span>) falling now. Areas with open drainage issues will waterlog within 15–30 minutes.`;
-    else if(w.curr_rain>0)stmt=`Rain active now. Open potholes and sewage issues at elevated risk across affected areas.`;
-    else if(w.wind_hazard)stmt=`High winds (<span class="red">${w.curr_gust}km/h</span>). Electrical infrastructure and trees face immediate risk.`;
-    else if(w.curr_temp>=44)stmt=`<span class="red">Extreme heat ${w.curr_temp}°C</span>. Electrical grid under stress — demand surge risk across aged infrastructure areas.`;
-    else if(w.curr_temp>=40)stmt=`<span class="red">Heatwave ${w.curr_temp}°C</span>. Aged electrical infrastructure faces grid stress. DISCOM should pre-position teams immediately.`;
-    else{const monitored=d.areas.length;const atRisk=d.areas.filter(a=>a.overall_risk>=1).length;stmt=`${w.current_condition} — monitoring ${monitored} Delhi areas · ${d.issues_analysed} open civic issues${atRisk>0?' · '+atRisk+' areas flagged':' · baseline risk'}.`;}
+    if(w.has_thunder)s=`<b>Thunderstorm</b> active now. ${d.total_at_risk||0} areas at immediate risk — poor-drainage zones with open sewage face flooding.`;
+    else if(w.curr_rain>15)s=`Heavy rain <b>${w.curr_rain}mm/hr</b> now. Open-drainage areas will waterlog within 15–30 min.`;
+    else if(w.curr_rain>0)s=`Rain active now. Open potholes and sewage issues at elevated risk.`;
+    else if(w.wind_hazard)s=`High winds <b>${w.curr_gust}km/h</b>. Electrical infrastructure and trees at immediate risk.`;
+    else if(w.curr_temp>=40)s=`<b>Heatwave ${w.curr_temp}°C</b>. Aged wiring faces fire and grid-overload risk. DISCOM + Fire Service should pre-position.`;
+    else s=`${w.current_condition} — monitoring ${d.areas.length} areas · ${d.issues_analysed} open issues.`;
   }else if(isFcst){
-    const rain=w.max_3h_rain||0;const temp=w.max_temp_24h||w.curr_temp;
-    if(w.thunder_soon)stmt=`AI predicts <span class="red">thunderstorm at ${w.worst_rain_time||'later today'}</span>. Flood and sewage overflow risk is high. DJB teams should deploy before storm arrives.`;
-    else if(rain>20)stmt=`AI predicts <span class="red">heavy rain (${rain}mm) at ${w.worst_rain_time||'later today'}</span>. Areas with open water issues face flooding — DJB drain teams should clear blockages now.`;
-    else if(rain>5)stmt=`AI predicts <span class="red">rain (${rain}mm) at ${w.worst_rain_time||'later today'}</span>. Pothole damage and sewage overflow risk in areas with existing open issues.`;
-    else if(temp>=44)stmt=`AI predicts <span class="red">extreme heat ${temp}°C</span> at ${w.max_temp_time||'afternoon'}. Electrical grid stress is the primary risk — DISCOM pre-position required.`;
-    else if(temp>=40)stmt=`AI predicts <span class="red">heatwave ${temp}°C</span> at ${w.max_temp_time||'afternoon'}. Areas with aged electrical infrastructure face highest risk.`;
-    else stmt=`Weather forecast active: ${w.forecast_summary||'conditions incoming'}. AI has analysed ${d.issues_analysed} open civic issues and predicted impact areas below.`;
+    const rain=w.max_3h_rain||0,temp=w.max_temp_24h||w.curr_temp;
+    if(w.thunder_soon)s=`AI predicts <b>thunderstorm at ${w.worst_rain_time||'later'}</b>. Flood + sewage risk high — DJB should deploy before it arrives.`;
+    else if(rain>20)s=`AI predicts <b>heavy rain (${rain}mm) at ${w.worst_rain_time||'later'}</b>. Clear drains now.`;
+    else if(rain>2)s=`AI predicts <b>rain (${rain}mm) at ${w.worst_rain_time||'later'}</b>. Pothole + sewage risk in areas with open issues.`;
+    else if(temp>=40)s=`AI predicts <b>heatwave ${temp}°C</b>. Electrical + fire risk highest in aged-infrastructure areas.`;
+    else s=`Forecast: ${w.forecast_summary||'conditions incoming'}. Predicting causes across ${d.issues_analysed} open issues.`;
   }else{
-    stmt=topLabel?`No active weather event. Top monitored concern: <span class="red">${LD[topLabel[0]]?.name||topLabel[0]}</span> with peak score ${topLabel[1].max} — monitoring ${d.issues_analysed} open issues.`
-      :`Weather clear. ${d.issues_analysed} open civic issues being monitored. Risk scores reflect baseline infrastructure vulnerability.`;
+    s=top&&top.s>0?`Weather clear, but AI still predicts causes: top concern <b>${LD[top.l]?.name}</b> (peak ${top.s}) from open infrastructure issues across ${d.issues_analysed} reports.`
+     :`Weather clear. ${d.issues_analysed} open civic issues monitored at baseline vulnerability.`;
   }
-  g('ai-stmt').innerHTML=stmt;
-  buildMlBreakdown(d,w,isNow,isFcst);
+  g('pred-stmt').innerHTML=s;
 }
 
-function buildMlBreakdown(d,w,isNow,isFcst){
-  const el=g('ai-ml-breakdown');if(!el){return;}
-  const ls=d.label_summary||{};
-  // 5 threat scores as slim bars
-  const threats=[
-    {key:'label_flood',      icon:'🌊',name:'Flood'},
-    {key:'label_pothole_worsen',icon:'🕳',name:'Pothole'},
-    {key:'label_sewage_overflow',icon:'🚨',name:'Sewage'},
-    {key:'label_garbage_flood',icon:'🗑',name:'Garbage'},
-    {key:'label_elec_hazard',icon:'⚡',name:'Electric'},
-  ];
-  el.innerHTML=threats.map(t=>{
-    const sc=ls[t.key]?.max||0;
-    const col=sc>=70?'#c62828':sc>=40?'#e65100':'#1d4ed8';
-    return `<div style="background:#f9fafb;border-radius:8px;padding:10px 12px;border:1px solid #f3f4f6;text-align:center">
-      <div style="font-size:18px;margin-bottom:4px">${t.icon}</div>
-      <div style="font-size:20px;font-weight:700;color:${col};font-variant-numeric:tabular-nums">${sc}</div>
-      <div style="font-size:10px;color:#6b7280;margin-top:2px">${t.name}</div>
-      <div style="background:#e5e7eb;border-radius:2px;height:3px;margin-top:6px;overflow:hidden">
-        <div style="width:${sc}%;height:100%;background:${col};border-radius:2px"></div>
-      </div>
-    </div>`;
-  }).join('');
-
-  // AI signals row — new features surfaced
-  const sigEl=g('ai-signals');if(!sigEl)return;
-  const signals=[];
-  if(w.heat_hazard||w.curr_temp>=40)signals.push({t:'🌡 Heatwave '+Math.round(w.max_temp_24h||w.curr_temp)+'°C',c:'#fff3e0',tc:'#e65100'});
-  if(w.thunder_soon)signals.push({t:'⛈ Thunder forecast',c:'#fce4ec',tc:'#c62828'});
-  if(w.curr_rain>0)signals.push({t:'🌧 Rain '+w.curr_rain+'mm/hr',c:'#e3f2fd',tc:'#1565c0'});
-  if(w.wind_hazard)signals.push({t:'💨 Gusts '+w.curr_gust+'km/h',c:'#f3e5f5',tc:'#6a1b9a'});
-  const highSevAreas=d.areas.filter(a=>(a.affected_issues||[]).some(i=>i.severity==='high')).length;
-  if(highSevAreas>0)signals.push({t:'🔴 '+highSevAreas+' areas with high-severity issues',c:'#fce4ec',tc:'#c62828'});
-  const escalatedCount=d.areas.reduce((sum,a)=>(a.affected_issues||[]).filter(i=>i.severity==='high').length+sum,0);
-  if(d.issues_analysed>0)signals.push({t:'📋 '+d.issues_analysed+' issues analysed',c:'#e8f5e9',tc:'#2e7d32'});
-  if(!signals.length)signals.push({t:'✅ No active weather threat',c:'#e8f5e9',tc:'#2e7d32'});
-  sigEl.innerHTML=signals.map(s=>`<span style="background:${s.c};color:${s.tc};padding:4px 10px;border-radius:6px;font-size:11px;font-weight:600">${s.t}</span>`).join('');
-}
-
-function buildCards(areas,ls){
-  const el=g('cards-grid');
-  if(!ls.label_tree_fall){const floodMax=ls.label_flood?.max||0;ls.label_tree_fall={max:Math.round(floodMax*0.6),avg:Math.round((ls.label_flood?.avg||0)*0.5),critical_areas:[],derived:true};}
-  if(!ls.label_traffic_block){const pMax=ls.label_pothole_worsen?.max||0;const fMax=ls.label_flood?.max||0;ls.label_traffic_block={max:Math.round(Math.max(pMax,fMax)*0.55),avg:Math.round(Math.max(pMax,fMax)*0.4),critical_areas:[],derived:true};}
-  if(!ls.label_water_supply){const sMax=ls.label_sewage_overflow?.max||0;ls.label_water_supply={max:Math.round(sMax*0.7),avg:Math.round(sMax*0.5),critical_areas:[],derived:true};}
-  const ranked=Object.keys(LD).map(l=>({l,score:ls[l]?.max||0})).sort((a,b)=>b.score-a.score);
-  el.innerHTML=ranked.map(({l:label,score})=>{
-    const info=LD[label];const val=ls[label]||{max:0,critical_areas:[]};
-    const h=hi(score);const m=score>=25;const isDerived=!!(val.derived);
-    const affIssues=[];
-    areas.forEach(a=>(a.affected_issues||[]).filter(i=>i.risk_label===label).slice(0,3).forEach(i=>{if(i.id)affIssues.push(i);}));
-    return `<div class="tc" onclick="showDetail('${label}')">
-      <div class="tc-img" style="background:${CARD_VISUALS[label]?.bg||'#e3f2fd'};display:flex;align-items:center;justify-content:center;flex-direction:column;gap:4px;position:relative;overflow:hidden">
-        <div style="font-size:72px;line-height:1;filter:drop-shadow(0 6px 12px rgba(0,0,0,.15))">${CARD_VISUALS[label]?.emoji||'⚠️'}</div>
-        <div style="font-size:9px;font-weight:700;letter-spacing:.1em;color:#1565c0;text-transform:uppercase">${CARD_VISUALS[label]?.sub||''}</div>
-        <div style="position:absolute;top:-20px;right:-20px;width:80px;height:80px;border-radius:50%;background:rgba(21,101,192,.06)"></div>
-        <div style="position:absolute;bottom:-15px;left:-15px;width:60px;height:60px;border-radius:50%;background:rgba(21,101,192,.04)"></div>
-      </div>
-      <div class="tc-body">
-        <div class="tc-top">
-          <div class="tc-score" style="color:${sc(score)}">${score}<span class="sm">/100</span></div>
-          <span class="tc-badge ${h?'b-red':m?'b-blue':'b-gray'}">${isDerived?'estimated':rl(score)}</span>
+function buildCards(){
+  // In fire mode show only fire card large + supporting; in civic show all 6
+  const labels=MODE==='fire'
+    ? ['label_fire','label_elec_hazard','label_garbage_flood']
+    : Object.keys(LD);
+  const ranked=labels.map(l=>({l,score:peakScore(l),count:countAreas(l)})).sort((a,b)=>b.score-a.score);
+  g('cards-ttl').textContent=MODE==='fire'?'Fire & Ignition Risk':'Predicted Civic Impact';
+  g('cards').innerHTML=ranked.map(({l,score,count})=>{
+    const info=LD[l],rc=riskClass(score),isFire=l==='label_fire';
+    // tags = area chips (consistent with detail count)
+    const topAreas=D.areas.filter(a=>areaScore(a,l)>=RISK_THRESHOLD).sort((a,b)=>areaScore(b,l)-areaScore(a,l)).slice(0,3);
+    return `<div class="card ${isFire?'fire-card':''}" onclick="showDetail('${l}')">
+      <div class="card-vis"><div class="emoji">${info.emoji}</div></div>
+      <div class="card-body">
+        <div class="card-row">
+          <div class="card-score">${score}<span class="s">/100</span></div>
+          <span class="card-badge badge-${rc}">${tier(score)}</span>
         </div>
-        <div class="tc-name">${info.name}</div>
-        <div class="tc-dept">${info.dept}</div>
-        <div class="tc-bar"><div class="tc-bf" style="width:${score}%;background:${sc(score)}"></div></div>
-        <div class="tc-issues">
-          ${affIssues.slice(0,3).map(i=>`<span class="iss ${i.severity==='high'?'hi':''}">#AP-${i.id}</span>`).join('')}
-          ${!affIssues.length?`<span class="iss">${val.critical_areas?.length||0} critical areas</span>`:''}
+        <div class="card-name">${info.name}</div>
+        <div class="card-dept">${info.dept}</div>
+        <div class="card-bar"><div class="fill" style="width:${score}%;background:${fillColor(score)}"></div></div>
+        <div class="card-tags">
+          ${topAreas.length?topAreas.map(a=>`<span class="tag hot">${a.area}</span>`).join(''):`<span class="tag">${count} area${count!==1?'s':''} monitored</span>`}
         </div>
-        <button class="tc-btn ${h?'btn-red':m?'btn-blue':'btn-gray'}">View affected areas &rsaquo;</button>
+        <div class="card-cta">${count} area${count!==1?'s':''} affected<span class="arw">→</span></div>
       </div>
     </div>`;
   }).join('');
 }
 
-function buildLiveFeed(areas){
-  const el=g('live-feed');if(!el)return;
-  const issues=[];
-  areas.forEach(a=>(a.affected_issues||[]).forEach(i=>{if(i.id)issues.push({...i,area:a.area});}));
-  const recent=issues.sort((a,b)=>b.id-a.id).slice(0,5);
-  if(!recent.length){el.innerHTML='<div style="padding:14px;font-size:12px;color:var(--muted);text-align:center">No recent reports</div>';return;}
-  const srcMap={'AR Camera':'feed-src-ar','WhatsApp':'feed-src-wa','Map Tap':'feed-src-mp'};
-  const srcLabel={'AR Camera':'AR','WhatsApp':'WA','Map Tap':'MP'};
-  const srcs=['AR Camera','WhatsApp','Map Tap'];
-  el.innerHTML=recent.map((iss,i)=>{
-    const src=srcs[i%3];const sc2=srcMap[src];const sl=srcLabel[src];
-    const sevCls=iss.severity==='high'?'fs-hi':'fs-med';
-    const sevTxt=iss.severity==='high'?'High':'Med';
-    const minsAgo=[14,31,58,94,127][i]||60;
-    return `<div class="feed-item">
-      <div class="feed-src ${sc2}">${sl}</div>
-      <div style="flex:1">
-        <div class="feed-issue">${iss.description?.slice(0,45)||iss.tag+' issue'}...<span class="feed-sev ${sevCls}">${sevTxt}</span></div>
-        <div class="feed-meta">#AP-${iss.id} · ${iss.tag} · ${iss.area||'Delhi'} · ${minsAgo}min ago</div>
+function buildFeed(areas){
+  const el=g('feed');const iss=[];
+  areas.forEach(a=>(a.affected_issues||[]).forEach(i=>{if(i.id)iss.push({...i,area:a.area});}));
+  const recent=iss.sort((a,b)=>(b.id||0)-(a.id||0)).slice(0,7);
+  if(!recent.length){el.innerHTML='<div style="padding:18px;text-align:center;font-size:12px;color:var(--faint)">No recent reports</div>';return;}
+  const srcs=['AR','WA','MP'],cls=['','wa','mp'];
+  el.innerHTML=recent.map((i,ix)=>{
+    const fire=i.tag==='fire'||i.tag==='electricity'||/spark|wire|transformer|petrol|burn|smoke|flame|blast/i.test(i.description||'');
+    const mins=[14,31,58,94,127,163,201][ix]||60;
+    return `<div class="feed-item ${fire?'fire':''}">
+      <div class="feed-src ${cls[ix%3]}">${srcs[ix%3]}</div>
+      <div class="feed-body">
+        <div class="feed-issue">${(i.description||i.tag+' issue').slice(0,44)}…
+          <span class="feed-sev ${i.severity==='high'?'fs-hi':'fs-med'}">${i.severity==='high'?'High':'Med'}</span>
+          ${fire?'<span class="feed-fire">🔥 fire</span>':''}
+        </div>
+        <div class="feed-meta">#AP-${i.id} · ${i.tag} · ${i.area} · ${mins}m ago</div>
       </div>
     </div>`;
   }).join('');
 }
 
+// ── EMERGENCY POPUP ──
+function checkEmergency(w,isNow,isFcst){
+  const fc=countAreas('label_fire'),firePeak=peakScore('label_fire');
+  if(firePeak>=60){
+    const top=[...D.areas].sort((a,b)=>areaScore(b,'label_fire')-areaScore(a,'label_fire'))[0];
+    showEpop('🔥','WILDFIRE THREAT DETECTED',`${fc} area${fc>1?'s':''} at high fire risk — ${top?top.area:''} peak ${firePeak}/100. Nearest stations ready.`,'View Fire Command','label_fire');
+  }else if(w.has_thunder){
+    showEpop('⛈','THUNDERSTORM ACTIVE',`${w.current_condition} over Delhi — ${D.total_at_risk||0} areas at immediate flood/electrical risk.`,'View flood areas','label_flood');
+  }else if(isFcst&&w.thunder_soon){
+    showEpop('⛈','THUNDERSTORM INCOMING',`AI predicts thunderstorm at ${w.worst_rain_time||'soon'}. Pre-position drainage & electrical teams.`,'View flood areas','label_flood');
+  }else{closeEpop();}
+}
+function showEpop(ic,t,s,btn,target){
+  g('ep-ic').textContent=ic;g('ep-t').textContent=t;g('ep-s').textContent=s;g('ep-btn').textContent=btn;_epopTarget=target;
+  g('epop').classList.add('on');
+}
+function closeEpop(){g('epop').classList.remove('on');}
+function epopAction(){
+  if(_epopTarget==='label_fire'&&MODE!=='fire')toggleFire();
+  if(_epopTarget)showDetail(_epopTarget);
+  closeEpop();
+}
+
+// ── FIRE MODE TOGGLE ──
+function toggleFire(){
+  MODE=MODE==='fire'?'civic':'fire';
+  document.body.setAttribute('data-mode',MODE);
+  g('ft-label').textContent=MODE==='fire'?'Exit Fire Mode':'Fire Command';
+  g('blt-ttl').textContent=MODE==='fire'?'Fire Command Bulletin':'Emergency Bulletin';
+  if(D)renderAll();
+  showDash();
+}
+
+// ── DETAIL ──
 function showDetail(label){
-  if(!D)return;
-  const info=LD[label]||{name:label,dept:'—'};
-  const w=D.weather;
-  g('det-title').textContent=info.name+': '+info.threat;
-  g('det-sub-hdr').textContent=info.dept+' Coordination';
-  g('det-refresh').textContent='Refreshed: just now';
-  g('det-refresh2').textContent='Refreshed: just now';
-  g('det-temp').textContent=w.curr_temp+'°C';
-  g('det-rain').textContent=w.curr_rain+'mm/hr';
+  if(!D)return;_curLabel=label;
+  const info=LD[label]||{name:label,dept:'—',threat:'—',emoji:'📍'},w=D.weather;
+  const isFire=label==='label_fire';
+  g('det-title').textContent=info.name;g('det-sub').textContent=info.dept+' · '+info.threat;
+  g('det-refresh').textContent='Refreshed just now';g('det-refresh2').textContent='just now';
+  g('det-temp').textContent=w.curr_temp+'°C';g('det-rain').textContent=w.curr_rain+'mm/hr';
   g('det-fcst').textContent=w.rain_next_6h>0?'+'+w.rain_next_6h+'mm':'Stable';
-  const topScore=D.label_summary?.[label]?.max||0;
-  const riskText=topScore>=75?'TIER 1 SEVERE':topScore>=50?'TIER 2 HIGH':topScore>=25?'TIER 3 MODERATE':'LOW RISK';
-  const riskColor=topScore>=50?'var(--red)':'var(--blue)';
-  g('det-rlevel').innerHTML=`<span style="background:${topScore>=50?'#fdecea':'#e3f2fd'};color:${riskColor};padding:2px 8px;border-radius:4px;font-size:11px;font-weight:700">${riskText}</span>`;
-  const conf=Math.round(70+topScore*0.28);
-  g('det-conf').textContent=conf+'%';g('det-conf-bar').style.width=conf+'%';
-  g('opt-txt').textContent=`Correlation analysis suggests deploying additional ${info.dept} resources to highest-scoring areas first. Current conditions are accelerating infrastructure stress in aged clusters.`;
+  const peak=peakScore(label);
+  const tierTxt=peak>=75?'TIER 1 SEVERE':peak>=50?'TIER 2 HIGH':peak>=25?'TIER 3 MODERATE':'LOW';
+  g('det-rlevel').innerHTML=`<span class="pill" style="background:${peak>=25?'var(--accent-50)':'var(--surface-2)'};color:${textColor(peak)}">${tierTxt}</span>`;
+  const conf=Math.round(70+peak*0.28);g('det-conf').textContent=conf+'%';g('det-conf-bar').style.width=conf+'%';
+  g('rec-txt').textContent=isFire
+    ?`Dispatch nearest fire unit to highest-scoring areas. Cut power to affected feeders via DISCOM before crews arrive. Clear fuel/LPG within 50m radius.`
+    :`Deploy additional ${info.dept} resources to highest-scoring areas first. Current conditions are accelerating infrastructure stress in aged clusters.`;
 
-  // storm_amplified gate removed — score threshold only
-  const areas=D.areas.filter(a=>(a.scores[label]||0)>=1)
-    .sort((a,b)=>(b.scores[label]||0)-(a.scores[label]||0));
+  // SAME threshold as card count → card and detail always agree
+  const areas=D.areas.filter(a=>areaScore(a,label)>=RISK_THRESHOLD).sort((a,b)=>areaScore(b,label)-areaScore(a,label));
   const t0=areas.filter(a=>a.time_to_impact_mins<=30);
   const t1=areas.filter(a=>a.time_to_impact_mins>30&&a.time_to_impact_mins<=90);
-  const t2=areas.filter(a=>a.time_to_impact_mins>90||a.time_to_impact_mins>=999);
-  const safe=D.areas.filter(a=>(a.scores[label]||0)<1).slice(0,4);
+  const t2=areas.filter(a=>a.time_to_impact_mins>90);
+  const monitor=D.areas.filter(a=>areaScore(a,label)<RISK_THRESHOLD);
 
-  const rows=(list,isUrgent,isSchedule)=>list.map(a=>{
-    const s=a.scores[label]||0;
-    const issues=(a.affected_issues||[]).slice(0,3)
-      .map(iss=>`<span class="iss ${iss.severity==='high'?'hi':''}">#AP-${iss.id}</span>`).join('');
+  const row=(a,mode)=>{
+    const s=areaScore(a,label),rc=riskClass(s);
+    const tags=(a.affected_issues||[]).slice(0,3).map(i=>`<span class="tag ${i.severity==='high'?'hot':''}">#AP-${i.id}</span>`).join('');
     const t=a.time_to_impact_mins<999?`~${a.time_to_impact_mins} min`:'Monitor';
-    // New: escalated + high-sev counts from affected_issues
-    const highSev=(a.affected_issues||[]).filter(i=>i.severity==='high').length;
-    const highSevStr=highSev>0?` · <span style="color:#c62828;font-weight:600">${highSev} high severity</span>`:'';
-    const btnHtml=isUrgent
-      ?`<button class="dispatch-btn" onclick="event.stopPropagation();onAreaClick('${a.area}','${label}',${s})">Dispatch</button>`
-      :isSchedule?`<button class="queue-btn" onclick="event.stopPropagation();onAreaClick('${a.area}','${label}',${s})">Queue</button>`:'';
-    return `<div class="arow" onclick="onAreaClick('${a.area}','${label}',${s})">
-      <div style="flex:1">
-        <div style="display:flex;align-items:center;gap:8px;margin-bottom:3px">
-          <div class="arow-name">${a.area}</div>
-          <span class="arow-badge">${s>=75?'Critical':s>=50?'High':s>=25?'Medium':'Low'}</span>
-        </div>
-        <div class="arow-meta">${t} · ${a.drain_quality||'—'} drain · ${a.open_issues||0} issues${highSevStr}</div>
-        ${issues?`<div class="arow-iss" style="margin-top:4px">${issues}</div>`:''}
-        <button onclick="event.stopPropagation();openSimulate('${a.area}',${JSON.stringify((a.affected_issues||[]).slice(0,3).map(i=>i.id)).replace(/"/g,"'")})"
-          style="margin-top:6px;padding:3px 10px;font-size:10px;font-weight:600;background:#eff6ff;color:var(--blue);border:1px solid #bfdbfe;border-radius:4px;cursor:pointer">
-          Simulate repair →
-        </button>
+    const causes=isFire&&a.fire_causes&&a.fire_causes.length?`<div class="arow-cause">${a.fire_causes.map(c=>`<span class="cause-chip">${c}</span>`).join('')}</div>`:'';
+    const simIds=JSON.stringify((a.affected_issues||[]).slice(0,3).map(i=>i.id)).replace(/"/g,"'");
+    let btn='';
+    if(isFire){const st=nearestStations(a.lat,a.lng,1)[0];
+      btn=`<button class="abtn abtn-fire" onclick="event.stopPropagation();sendFireTeam('${a.area}',${a.lat},${a.lng})">🔥 Send Fire Team</button>`;
+      if(st)btn+=`<a class="abtn abtn-ghost" href="tel:${st.phone}" onclick="event.stopPropagation()">${st.name} ›</a>`;
+    }else if(mode==='now')btn=`<button class="abtn abtn-primary" onclick="event.stopPropagation();openSimulate('${a.area}',${simIds})">Dispatch</button>`;
+    else if(mode==='sched')btn=`<button class="abtn abtn-ghost" onclick="event.stopPropagation();openSimulate('${a.area}',${simIds})">Queue</button>`;
+    return `<div class="arow" onclick="openSimulate('${a.area}',${simIds})">
+      <div class="arow-main">
+        <div class="arow-top"><span class="arow-name">${a.area}</span><span class="arow-badge badge-${rc}">${tier(s)}</span></div>
+        <div class="arow-meta">${t} · ${a.drain_quality||'—'} drain · ${a.open_issues||0} issues</div>
+        ${causes}${tags?`<div class="arow-tags">${tags}</div>`:''}
+        <button class="arow-sim" onclick="event.stopPropagation();openSimulate('${a.area}',${simIds})">Simulate repair →</button>
       </div>
-      <div class="arow-score">${s}</div>
-      <div>${btnHtml}</div>
+      <div class="arow-score" style="color:${textColor(s)}">${s}</div>
+      <div class="arow-act">${btn}</div>
     </div>`;
-  }).join('');
+  };
+  const band=(cls,ttl,cnt,body)=>`<div class="tband"><div class="tband-hd ${cls}"><div class="tt">${ttl}</div><span class="cnt">${cnt}</span></div>${body}</div>`;
 
-  const el=g('det-timeline');el.innerHTML='';
+  const el=g('det-timeline');
   if(!areas.length){
-    el.innerHTML='<div class="empty" style="background:var(--white);border-radius:12px;border:0.5px solid var(--border)">No areas above threshold for this threat right now</div>';
+    el.innerHTML=`<div class="empty"><div class="em-ico">${info.emoji}</div>
+      <div class="em-t">All clear for ${info.short}</div>
+      <div class="em-s">No areas above the risk threshold right now. This is expected in calm weather — try the storm simulator on the dashboard to preview how areas respond.</div>
+      <button class="btn btn-primary" onclick="showDash()">← Back to dashboard</button></div>`;
+    if(monitor.length)el.innerHTML+=band('','LOWER RISK — MONITORING',monitor.length+' areas',
+      `<div style="padding:14px 18px;font-size:12px;color:var(--muted);line-height:1.7">${monitor.slice(0,14).map(a=>a.area).join(' · ')}${monitor.length>14?' …':''}</div>`);
   }else{
-    if(t0.length)el.innerHTML+=mkb('tlh-r','DEPLOY NOW 0–30 MIN',t0.length+' areas',rows(t0,true,false));
-    if(t1.length)el.innerHTML+=mkb('tlh-o','SCHEDULE 30–90 MIN',t1.length+' areas',rows(t1,false,true));
-    if(t2.length)el.innerHTML+=mkb('tlh-a','LOWER RISK · MONITORING',t2.length+' areas',rows(t2,false,false));
-    if(safe.length)el.innerHTML+=`<div class="tl-band"><div class="tl-hdr tlh-g"><div class="tl-ttl">LOWER RISK — MONITORING</div><span style="font-size:11px;color:#2e7d32">${safe.map(a=>a.area).join(' · ')}</span></div></div>`;
+    el.innerHTML='';
+    if(t0.length)el.innerHTML+=band('now',isFire?'DISPATCH NOW · 0–30 MIN':'DEPLOY NOW · 0–30 MIN',t0.length+' areas',t0.map(a=>row(a,'now')).join(''));
+    if(t1.length)el.innerHTML+=band('','SCHEDULE · 30–90 MIN',t1.length+' areas',t1.map(a=>row(a,'sched')).join(''));
+    if(t2.length)el.innerHTML+=band('','LOWER PRIORITY',t2.length+' areas',t2.map(a=>row(a,'')).join(''));
+    if(monitor.length)el.innerHTML+=band('','MONITORING',monitor.length+' areas',
+      `<div style="padding:14px 18px;font-size:12px;color:var(--muted);line-height:1.7">${monitor.slice(0,14).map(a=>a.area).join(' · ')}${monitor.length>14?' …':''}</div>`);
   }
 
-  g('dash-page').style.display='none';
-  g('ngo-page').classList.remove('on');
-  g('map-page').classList.remove('on');
-  g('detail-page').classList.add('on');
-  document.querySelectorAll('.nt').forEach(t=>t.classList.remove('on'));
+  // Fire stations panel in side (fire label only)
+  const fsEl=g('det-fire-stations');
+  if(isFire){
+    const ref=areas[0]||D.areas[0];const stns=ref?nearestStations(ref.lat,ref.lng,3):[];
+    fsEl.innerHTML=`<div class="fstn"><div class="fstn-l">🚒 Nearest Fire Stations${ref?' · '+ref.area:''}</div>
+      ${stns.map(s=>`<div class="fstn-row"><div><div class="fstn-name">${s.name}</div><div class="fstn-meta">${s.div} Div · ${s.d.toFixed(1)} km</div></div>
+        <a class="fstn-call" href="tel:${s.phone}">Call</a></div>`).join('')}
+      <div class="fstn-101"><a href="tel:101">🔥 Fire 101</a><a class="alt" href="tel:112">Emergency 112</a></div></div>`;
+  }else fsEl.innerHTML='';
 
+  initChat(label,info);
+  switchPage('detail-page');
   setTimeout(()=>{
-    if(!DM){DM=L.map('det-map').setView([28.63,77.22],11);L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png',{attribution:'© OSM'}).addTo(DM);}
-    else DM.invalidateSize();
+    if(!DM){DM=L.map('det-map').setView([28.63,77.22],11);L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png',{attribution:'© OSM'}).addTo(DM);}else DM.invalidateSize();
     DK.forEach(m=>DM.removeLayer(m));DK=[];
-    areas.forEach(a=>{
-      if(!a.lat||!a.lng)return;
-      const sz=14;
-      const icon=L.divIcon({className:'',html:`<div style="width:${sz}px;height:${sz}px;border-radius:50%;background:${hi(a.scores[label]||0)?'#c62828':'#1565c0'};border:2px solid #fff;box-shadow:0 2px 6px rgba(0,0,0,.3)"></div>`,iconSize:[sz,sz],iconAnchor:[sz/2,sz/2]});
-      DK.push(L.marker([a.lat,a.lng],{icon}).addTo(DM));
-    });
+    areas.forEach(a=>{if(!a.lat)return;const s=areaScore(a,label);
+      DK.push(L.circleMarker([a.lat,a.lng],{radius:7,fillColor:fillColor(s),color:'#fff',weight:2,fillOpacity:.9}).addTo(DM).bindPopup(`<b>${a.area}</b><br>${info.short}: ${s}/100`));});
+    if(isFire)nearestStations(28.63,77.22,42).forEach(st=>{
+      L.marker([st.lat,st.lng],{icon:L.divIcon({className:'',html:'<div style="font-size:14px">🚒</div>',iconSize:[16,16]})}).addTo(DM).bindPopup(`<b>${st.name}</b><br>${st.phone}`);});
   },200);
   window.scrollTo(0,0);
 }
 
-function mkb(cls,ttl,sub,body){
-  return `<div class="tl-band"><div class="tl-hdr ${cls}"><div class="tl-ttl">${ttl}</div><span class="tl-pill">${sub}</span></div><div class="tl-body">${body}</div></div>`;
+function sendFireTeam(area,lat,lng){
+  const stns=nearestStations(lat,lng,3);
+  const s=stns[0];
+  const msg=`🔥 DISPATCH FIRE TEAM → ${area}\n\nNearest station: ${s.name} (${s.div} Division)\nDistance: ${s.d.toFixed(1)} km\nDirect: ${s.phone}\n\nEmergency: 101 (Fire) / 112 (Unified)\n\nBackup:\n${stns.slice(1).map(x=>`• ${x.name} — ${x.phone} (${x.d.toFixed(1)}km)`).join('\n')}\n\nCalling 101 is recommended for fastest dispatch.`;
+  if(confirm(msg+'\n\nCall nearest station now?'))window.location.href='tel:'+s.phone;
 }
 
+// ── AI CHATBOT (restored, calls /api/chat) ──
+function initChat(label,info){
+  g('chat-msgs').innerHTML='';
+  addMsg('bot',`Hi — I can explain the ${info.name.toLowerCase()} risk, suggest deployment, or answer questions about affected areas. What would you like to know?`);
+  const sugs=label==='label_fire'
+    ?['Which areas are highest fire risk?','What is causing these fires?','Nearest fire station?']
+    :['Which areas need priority?','Why is risk high today?','What should we deploy?'];
+  g('chat-suggest').innerHTML=sugs.map(s=>`<button class="csug" onclick="askSug(this)">${s}</button>`).join('');
+}
+function askSug(btn){g('chat-input').value=btn.textContent;sendChat();}
+function addMsg(role,txt){const d=document.createElement('div');d.className='cmsg '+role;d.textContent=txt;g('chat-msgs').appendChild(d);g('chat-msgs').scrollTop=g('chat-msgs').scrollHeight;return d;}
+async function sendChat(){
+  const inp=g('chat-input');const q=inp.value.trim();if(!q)return;
+  addMsg('user',q);inp.value='';
+  const typing=addMsg('bot typing','Thinking…');
+  try{
+    const ctx=D?{label:_curLabel,weather:D.weather,top_areas:D.areas.filter(a=>areaScore(a,_curLabel)>=RISK_THRESHOLD).slice(0,5).map(a=>({area:a.area,score:areaScore(a,_curLabel),causes:a.fire_causes||[]}))}:{};
+    const r=await fetch('/api/chat',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({message:q,context:ctx})});
+    const d=await r.json();
+    typing.remove();
+    addMsg('bot',d.reply||d.response||d.answer||d.message||'I could not generate a response.');
+  }catch(e){typing.remove();addMsg('bot','I couldn\'t reach the AI service. The nearest fire station and 101 are always available for emergencies.');}
+}
+
+// ── NGO ──
 function renderNgo(){
   if(!D)return;
-  const deptF=g('ngo-dept-filter')?.value||'All Departments';
-  const fHigh=g('f-high')?.checked,fMed=g('f-med')?.checked,fLow=g('f-low')?.checked;
-  let areas=D.areas.filter(a=>a.overall_risk>=20);
-  if(deptF!=='All Departments'){areas=areas.filter(a=>{const top=Object.entries(a.scores||{}).sort((x,y)=>y[1]-x[1])[0];if(!top)return false;return(LD[top[0]]?.dept||'').includes(deptF);});}
-  if(!fLow)areas=areas.filter(a=>a.overall_risk>=25);
-  if(!fMed)areas=areas.filter(a=>a.overall_risk>=50||a.overall_risk<25);
-  if(!fHigh)areas=areas.filter(a=>a.overall_risk<75);
+  const dept=g('ngo-dept').value,fh=g('f-high').checked,fm=g('f-med').checked,fl=g('f-low').checked;
+  let areas=D.areas.filter(a=>a.overall_risk>=(fl?1:RISK_THRESHOLD));
+  if(dept!=='All Departments')areas=areas.filter(a=>{const t=topLabel(a);return t&&(LD[t]?.dept||'').includes(dept);});
+  if(!fh)areas=areas.filter(a=>a.overall_risk<75);
+  if(!fm)areas=areas.filter(a=>a.overall_risk>=50||a.overall_risk<25);
   areas.sort((a,b)=>b.overall_risk-a.overall_risk);
-  g('ngo-count').textContent=`Showing ${areas.length} Active High-Impact Areas`;
-  g('ngo-insight').textContent=`Current resource allocation may be insufficient in ${areas.filter(a=>a.overall_risk>=50).length} high-criticality clusters. Deployment to ${areas[0]?.area||'—'} recommended within 6 hours.`;
+  g('ngo-count').textContent=`${areas.length} active areas`;
+  g('ngo-insight').textContent=`${areas.filter(a=>a.overall_risk>=50).length} high-criticality clusters may need reallocation. Priority: ${areas[0]?.area||'—'}.`;
   const isNow=D.weather.storm_now,isFcst=!isNow&&D.weather.weather_coming;
-  g('sim-tbody').innerHTML=areas.slice(0,12).map(a=>{
-    const top=Object.entries(a.scores||{}).sort((x,y)=>y[1]-x[1])[0];
-    const info=top?LD[top[0]]:null;
-    const statusCls=isNow?'ss-live':isFcst?'ss-fcst':'ss-mon';
-    const statusTxt=isNow?'LIVE NOW':isFcst?'FORECAST':'MONITORING';
-    return `<div class="sim-row" onclick="showDetail('${top?top[0]:'label_flood'}')">
-      <div class="sim-cell"><div class="sim-area-name">${a.area}</div><div class="sim-area-sub">Ward · Delhi</div></div>
-      <div class="sim-cell"><div style="display:flex;align-items:center;gap:7px;margin-bottom:4px"><span class="sim-status ${statusCls}">${statusTxt}</span></div><div class="sim-threat-name">${info?.threat||'Infrastructure Risk'}</div></div>
-      <div class="sim-cell"><span class="sim-dept">${info?.dept||'MCD'}</span></div>
-      <div class="sim-cell"><span class="sim-score" style="color:${sc(a.overall_risk)}">${a.overall_risk}</span></div>
-      <div class="sim-cell"><button class="coord-btn" onclick="event.stopPropagation();showDetail('${top?top[0]:'label_flood'}')">Coordinate</button></div>
+  g('ngo-tbody').innerHTML=areas.slice(0,16).map(a=>{
+    const t=topLabel(a),info=t?LD[t]:null;
+    const sc=isNow?'sp-now':isFcst?'sp-fcst':'sp-mon',st=isNow?'LIVE':isFcst?'FORECAST':'MONITOR';
+    return `<div class="tbl-r" onclick="showDetail('${t||'label_flood'}')">
+      <div class="tbl-c"><div class="tc-name">${a.area}</div><div class="tc-sub">${a.zone||'Delhi'}</div></div>
+      <div class="tbl-c"><span class="status-p ${sc}">${st}</span><div style="margin-top:4px;font-size:12px">${info?.threat||'Risk'}</div></div>
+      <div class="tbl-c"><span class="dept-p">${info?.dept||'MCD'}</span></div>
+      <div class="tbl-c"><span style="font-size:18px;font-weight:800;color:${textColor(a.overall_risk)}">${a.overall_risk}</span></div>
+      <div class="tbl-c"><button class="coord-b" onclick="event.stopPropagation();showDetail('${t||'label_flood'}')">Coordinate</button></div>
     </div>`;
-  }).join('');
+  }).join('')||'<div style="padding:32px;text-align:center;color:var(--faint);font-size:13px">No areas match filters</div>';
   setTimeout(()=>{
-    if(!NM){NM=L.map('ngo-map').setView([28.63,77.22],11);L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png',{attribution:'© OSM'}).addTo(NM);}
-    else NM.invalidateSize();
+    if(!NM){NM=L.map('ngo-map').setView([28.63,77.22],11);L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png',{attribution:'© OSM'}).addTo(NM);}else NM.invalidateSize();
     NK.forEach(m=>NM.removeLayer(m));NK=[];
-    areas.forEach(a=>{
-      if(!a.lat||!a.lng)return;
-      const c=hi(a.overall_risk)?'#c62828':'#1565c0';
-      const sz=Math.max(10,Math.min(24,8+a.overall_risk/5));
-      const icon=L.divIcon({className:'',html:`<div style="width:${sz}px;height:${sz}px;border-radius:50%;background:${c};border:2px solid #fff;box-shadow:0 2px 6px rgba(0,0,0,.3);display:flex;align-items:center;justify-content:center;font-size:8px;font-weight:700;color:#fff">${a.overall_risk}</div>`,iconSize:[sz,sz],iconAnchor:[sz/2,sz/2]});
-      NK.push(L.marker([a.lat,a.lng],{icon}).bindPopup(`<b>${a.area}</b><br>Score: ${a.overall_risk}`).addTo(NM));
-    });
+    areas.forEach(a=>{if(!a.lat)return;NK.push(L.circleMarker([a.lat,a.lng],{radius:8,fillColor:fillColor(a.overall_risk),color:'#fff',weight:2,fillOpacity:.9}).addTo(NM));});
   },200);
 }
+function topLabel(a){const e=Object.entries(a.scores||{});if(a.fire_score!=null)e.push(['label_fire',a.fire_score]);return e.sort((x,y)=>y[1]-x[1])[0]?.[0];}
 
+// ── MAP ──
 function renderMap(){
   if(!D)return;
-  const areas=D.areas.filter(a=>a.overall_risk>=10).sort((a,b)=>b.overall_risk-a.overall_risk);
-  g('map-sidebar-list').innerHTML=areas.slice(0,10).map(a=>{
-    const top=Object.entries(a.scores||{}).sort((x,y)=>y[1]-x[1])[0];
-    const s=a.overall_risk;
-    return `<div class="map-side-item" onclick="focusArea(${a.lat},${a.lng},'${a.area}')">
-      <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:3px">
-        <span class="rlbl ${hi(s)?'rl-r':'rl-b'}">${hi(s)?'HIGH RISK':'MONITORING'}</span>
-        <span style="font-size:10px;color:var(--muted)">#DL-${String(areas.indexOf(a)+1).padStart(2,'0')}</span>
-      </div>
-      <div class="map-side-name">${a.area}</div>
-      <div class="map-side-meta">${top?LD[top[0]]?.threat||'Infrastructure Risk':'Monitoring'}</div>
-      <div style="display:flex;align-items:center;justify-content:space-between;margin-top:5px">
-        <span style="font-size:11px;color:var(--muted)">Impact Score ${a.overall_risk}</span>
-        <span style="font-size:12px;color:var(--blue);font-weight:600;cursor:pointer" onclick="event.stopPropagation();showDetail('${top?top[0]:'label_flood'}')">→</span>
-      </div>
-    </div>`;
+  const areas=[...D.areas].sort((a,b)=>b.overall_risk-a.overall_risk);
+  g('map-side').innerHTML=areas.slice(0,16).map(a=>{const t=topLabel(a);
+    return `<div class="map-side-item" onclick="showDetail('${t||'label_flood'}')"><div class="msi-n">${a.area}</div><div class="msi-m">Risk ${a.overall_risk} · ${t?LD[t]?.short:'—'}</div></div>`;
   }).join('');
-  const isNow=D.weather.storm_now;
-  g('map-alert-badge').textContent=isNow?'MUNICIPAL ALERT ACTIVE':'MONITORING ACTIVE';
-  g('map-alert-badge').style.background=isNow?'var(--red)':'var(--navy)';
-  g('map-sync').textContent='Last Synced: '+D.generated_at;
   setTimeout(()=>{
-    if(!MM){MM=L.map('main-map').setView([28.63,77.22],11);L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png',{attribution:'© OpenStreetMap'}).addTo(MM);}
-    else MM.invalidateSize();
+    if(!MM){MM=L.map('main-map').setView([28.63,77.22],11);L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png',{attribution:'© OSM'}).addTo(MM);}else MM.invalidateSize();
     MK.forEach(m=>MM.removeLayer(m));MK=[];
-    D.areas.forEach(a=>{
-      if(!a.lat||!a.lng)return;
-      const c=hi(a.overall_risk)?'#c62828':'#1565c0';
-      const sz=Math.max(14,Math.min(30,10+a.overall_risk/3.5));
-      const icon=L.divIcon({className:'',html:`<div style="width:${sz}px;height:${sz}px;border-radius:50%;background:${c};border:2px solid #fff;box-shadow:0 3px 8px rgba(0,0,0,.3);display:flex;align-items:center;justify-content:center;font-size:9px;font-weight:700;color:#fff">${a.overall_risk}</div>`,iconSize:[sz,sz],iconAnchor:[sz/2,sz/2]});
-      const top2=Object.entries(a.scores||{}).sort((x,y)=>y[1]-x[1]).slice(0,2);
-      MK.push(L.marker([a.lat,a.lng],{icon})
-        .bindPopup(`<div style="font-family:Inter,sans-serif;min-width:160px">
-          <div style="font-size:14px;font-weight:700;margin-bottom:4px">${a.area}</div>
-          <div style="font-size:20px;font-weight:700;color:${c};margin-bottom:6px">${a.overall_risk}/100</div>
-          ${top2.map(([l,s])=>`<div style="font-size:11px;margin-bottom:2px">${LD[l]?.name||l}: <strong>${s}</strong></div>`).join('')}
-          <div style="font-size:11px;color:#5a6a7a;margin-top:5px">${a.open_issues||0} open issues</div>
-        </div>`).addTo(MM));
-    });
+    areas.forEach(a=>{if(!a.lat)return;MK.push(L.circleMarker([a.lat,a.lng],{radius:7+a.overall_risk/12,fillColor:fillColor(a.overall_risk),color:'#fff',weight:2,fillOpacity:.85}).addTo(MM).bindPopup(`<b>${a.area}</b><br>Risk: ${a.overall_risk}/100`));});
+    if(MODE==='fire')FIRE_STATIONS.forEach(st=>{L.marker([st.lat,st.lng],{icon:L.divIcon({className:'',html:'<div style="font-size:15px">🚒</div>',iconSize:[18,18]})}).addTo(MM).bindPopup(`<b>${st.name}</b><br>${st.div} Division<br>${st.phone}`);MK.push();});
   },200);
 }
 
-function focusArea(lat,lng,name){if(MM)MM.setView([lat,lng],14);}
-
-function showDash(){
-  g('dash-page').style.display='block';
-  g('detail-page').classList.remove('on');g('ngo-page').classList.remove('on');g('map-page').classList.remove('on');
-  g('hero-wrap').style.display='block';
-  document.querySelectorAll('.nt').forEach((t,i)=>{t.classList.toggle('on',i===0);});
+// ── PAGE SWITCH ──
+function switchPage(id){
+  ['dash-page','detail-page','ngo-page','map-page'].forEach(p=>g(p).classList.toggle('on',p===id));
+  ['tab-dash','tab-ngo','tab-map'].forEach(t=>g(t).classList.remove('on'));
+  if(id==='dash-page')g('tab-dash').classList.add('on');
+  if(id==='ngo-page')g('tab-ngo').classList.add('on');
+  if(id==='map-page')g('tab-map').classList.add('on');
 }
-function showNgo(){
-  g('dash-page').style.display='none';
-  g('detail-page').classList.remove('on');g('ngo-page').classList.add('on');g('map-page').classList.remove('on');
-  g('hero-wrap').style.display='none';
-  document.querySelectorAll('.nt').forEach((t,i)=>{t.classList.toggle('on',i===1);});
-  if(D)renderNgo();
+function showDash(){switchPage('dash-page');window.scrollTo(0,0);}
+function showNgo(){switchPage('ngo-page');renderNgo();}
+function showMap(){switchPage('map-page');renderMap();}
+
+// ── SIM ──
+function setSim(mm,btn){_sim=mm;document.querySelectorAll('.sbtn').forEach(b=>b.classList.remove('on'));btn.classList.add('on');run(true);}
+let _simArea='';
+function openSimulate(area,pre){
+  _simArea=area;g('sim-area-title').textContent=area+' — What If We Repair?';
+  g('sim-ba').style.display='none';g('sim-status').textContent='';
+  const ad=D?D.areas.find(a=>a.area===area):null;const issues=ad?(ad.affected_issues||[]):[];
+  g('sim-issues').innerHTML=issues.length?issues.map(i=>`
+    <label class="sim-chk"><input type="checkbox" value="${i.id}" ${pre&&pre.includes(i.id)?'checked':''}>
+      <div><div style="font-size:12.5px;font-weight:700">#AP-${i.id} · ${i.tag}</div>
+      <div style="font-size:11.5px;color:var(--muted)">${i.description||'—'}</div></div></label>`).join('')
+    :'<div style="font-size:12px;color:var(--muted);padding:10px 0">No open issues for this area.</div>';
+  g('sim-modal').classList.add('on');
 }
-function showMap(){
-  g('dash-page').style.display='none';
-  g('detail-page').classList.remove('on');g('ngo-page').classList.remove('on');g('map-page').classList.add('on');
-  g('hero-wrap').style.display='none';
-  document.querySelectorAll('.nt').forEach((t,i)=>{t.classList.toggle('on',i===2);});
-  if(D)renderMap();
-}
-
-let USER_LAT=null,USER_LNG=null;
-
-
-// ═══════════════════════════════════════════════════════
-//  DETAIL PAGE — area click + AI chatbot
-// ═══════════════════════════════════════════════════════
-let _chatLabel='', _chatArea='', _chatScore=0, _chatHistory=[];
-
-const WHAT_HAPPENS={
-  label_flood:[
-    {icon:'💧',txt:'Roads will waterlog within 20–40 minutes of heavy rain',time:'0–40 min',color:'#e65100'},
-    {icon:'🚗',txt:'Traffic will be severely disrupted on low-lying roads',time:'30–60 min',color:'#e65100'},
-    {icon:'🏠',txt:'Ground floor properties face flood water entry risk',time:'1–3 hours',color:'#c62828'},
-    {icon:'🚰',txt:'Drainage overflow will contaminate water supply lines',time:'2–6 hours',color:'#c62828'},
-  ],
-  label_pothole_worsen:[
-    {icon:'🕳',txt:'Existing potholes will expand significantly under rain',time:'0–2 hours',color:'#e65100'},
-    {icon:'🚗',txt:'Vehicle damage risk increases — tyre and axle impacts',time:'Immediate',color:'#e65100'},
-    {icon:'🛵',txt:'Two-wheeler accidents likely on affected stretches',time:'Immediate',color:'#c62828'},
-    {icon:'🏗',txt:'Road surface delamination will require major repair',time:'24–72 hours',color:'#374151'},
-  ],
-  label_sewage_overflow:[
-    {icon:'🚨',txt:'Sewage will overflow onto streets from blocked drains',time:'0–30 min',color:'#c62828'},
-    {icon:'💧',txt:'Water contamination risk in nearby supply lines',time:'1–4 hours',color:'#c62828'},
-    {icon:'🤒',txt:'Gastroenteritis and waterborne disease risk rises sharply',time:'12–48 hours',color:'#e65100'},
-    {icon:'🏥',txt:'Hospitals in area should prepare for increased admissions',time:'24–72 hours',color:'#374151'},
-  ],
-  label_garbage_flood:[
-    {icon:'🗑',txt:'Garbage will float and block drainage outlets',time:'0–1 hour',color:'#e65100'},
-    {icon:'🦟',txt:'Standing water with waste accelerates mosquito breeding',time:'24–48 hours',color:'#e65100'},
-    {icon:'💨',txt:'Disease vectors will spread to adjacent residential areas',time:'48–96 hours',color:'#c62828'},
-    {icon:'🧹',txt:'Post-rain cleanup will require major MCD deployment',time:'After rain',color:'#374151'},
-  ],
-  label_elec_hazard:[
-    {icon:'⚡',txt:'Exposed wiring and junction boxes face short-circuit risk',time:'Immediate',color:'#c62828'},
-    {icon:'💡',txt:'Power outages likely due to grid overload or fault',time:'0–2 hours',color:'#e65100'},
-    {icon:'⚠️',txt:'Electrocution risk in waterlogged areas with open wiring',time:'During rain',color:'#c62828'},
-    {icon:'🏥',txt:'DISCOM teams must isolate vulnerable feeders before storm',time:'Before rain',color:'#374151'},
-  ],
-};
-
-function onAreaClick(area, label, score){
-  _chatArea=area; _chatLabel=label; _chatScore=score;
-  // update what-panel
-  const items=WHAT_HAPPENS[label]||WHAT_HAPPENS.label_flood;
-  g('det-what-items').innerHTML=items.map(it=>`
-    <div class="what-item">
-      <div class="what-dot" style="background:${it.color}"></div>
-      <div>
-        <div class="what-txt">${it.icon} ${it.txt}</div>
-        <div class="what-time">${it.time}</div>
-      </div>
-    </div>`).join('');
-  g('det-what-panel').style.borderLeft='3px solid var(--blue)';
-  // seed chatbot
-  const info=LD[label]||{};
-  const intro=`${area} — risk score ${score}/100. ${info.name||label} risk identified. Ask me anything about what will happen here or what action to take.`;
-  _chatHistory=[{role:'assistant',content:intro}];
-  const msgs=g('det-chat-msgs');
-  msgs.innerHTML=`<div class="ai-msg-ai">${intro}</div>`;
-  msgs.scrollTop=msgs.scrollHeight;
-}
-
-function toggleFloatChat(){
-  const panel=g('float-chat-panel');
-  panel.style.display=panel.style.display==='flex'?'none':'flex';
-}
-
-async function sendChat(){
-  const inp=g('det-chat-input');
-  const q=inp.value.trim();
-  if(!q)return;
-  inp.value='';
-  const msgs=g('det-chat-msgs');
-  msgs.innerHTML+=`<div class="ai-msg-user">${q}</div>`;
-  const typingId='chat-t-'+Date.now();
-  msgs.innerHTML+=`<div class="ai-msg-ai" id="${typingId}" style="color:#9ca3af">Thinking...</div>`;
-  msgs.scrollTop=msgs.scrollHeight;
-  _chatHistory.push({role:'user',content:q});
+function closeSimulate(){g('sim-modal').classList.remove('on');}
+async function runSimulate(){
+  const ids=Array.from(g('sim-issues').querySelectorAll('input:checked')).map(c=>c.value);
+  if(!ids.length){g('sim-status').textContent='Select at least one issue.';return;}
+  const btn=g('sim-run');btn.textContent='Simulating…';btn.disabled=true;g('sim-status').textContent='Running…';
   try{
-    const w=D?D.weather:{};
-    // Route through Flask backend — uses Groq API server-side (no CORS issue)
-    const res=await fetch('/api/chat',{
-      method:'POST',
-      headers:{'Content-Type':'application/json'},
-      body:JSON.stringify({
-        area:_chatArea,
-        label:_chatLabel,
-        score:_chatScore,
-        weather_condition:w.current_condition||'',
-        weather_temp:w.curr_temp||0,
-        weather_rain:w.curr_rain||0,
-        question:q,
-        history:_chatHistory.slice(-6)
-      })
-    });
-    const data=await res.json();
-    const reply=data.reply||data.error||'No response.';
-    _chatHistory.push({role:'assistant',content:reply});
-    const el=g(typingId);
-    if(el){el.textContent=reply;el.style.color='';}
-    else msgs.innerHTML+=`<div class="ai-msg-ai">${reply}</div>`;
-  }catch(e){
-    const el=g(typingId);
-    if(el)el.textContent='Could not reach server. Try again.';
-  }
-  msgs.scrollTop=msgs.scrollHeight;
+    const r=await fetch('/api/simulate-repair',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({area:_simArea,issue_ids:ids})});
+    const d=await r.json();
+    if(d.error){g('sim-status').textContent='Error: '+d.error;return;}
+    g('sim-before').textContent=d.baseline_risk;g('sim-after').textContent=d.improved_risk;
+    g('sim-residents').textContent=(d.residents_protected||0).toLocaleString('en-IN');
+    g('sim-cost').textContent='₹'+Math.round((d.repair_cost_inr||0)/1000)+'K';
+    g('sim-roi').textContent=d.roi+'x';g('sim-rec').textContent=d.recommendation||'—';
+    g('sim-teams').textContent=`Deploy ${d.deploy_teams} team${d.deploy_teams>1?'s':''} · ~${d.estimated_hours}h`;
+    g('sim-ba').style.display='block';g('sim-status').textContent='';
+  }catch(e){g('sim-status').textContent='Could not reach server.';}
+  finally{btn.textContent='Run Simulation';btn.disabled=false;}
 }
+g('sim-modal').addEventListener('click',function(e){if(e.target===this)closeSimulate();});
 
-
-// ═══════════════════════════════════════════════════════
-//  PDF EXPORT
-// ═══════════════════════════════════════════════════════
+// ── PDF ──
 async function exportPDF(){
-  const btn=g('pdf-btn');
-  btn.textContent='Generating…';btn.disabled=true;
+  if(!D){alert('Run analysis first');return;}
   try{
-    const res=await fetch('/api/export-pdf',{
-      method:'POST',
-      headers:{'Content-Type':'application/json'},
-      body:JSON.stringify({
-        areas:D?D.areas:[],
-        weather:D?D.weather:{},
-        aqi:D?D.aqi:null,
-        ai_bulletin:D?D.ai_bulletin:'',
-        issues_analysed:D?D.issues_analysed:0,
-        generated_at:D?D.generated_at:new Date().toISOString(),
-      })
-    });
-    if(!res.ok)throw new Error('Server error '+res.status);
-    const blob=await res.blob();
-    const url=URL.createObjectURL(blob);
-    const a=document.createElement('a');
-    a.href=url;
-    a.download=`CivicAlert_Report_${new Date().toISOString().slice(0,10)}.pdf`;
-    a.click();
-    URL.revokeObjectURL(url);
-  }catch(e){
-    alert('PDF export failed: '+e.message);
-  }finally{
-    btn.innerHTML='<span>📄</span> Export PDF';btn.disabled=false;
-  }
+    const r=await fetch('/api/export-pdf',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(D)});
+    const blob=await r.blob();const url=URL.createObjectURL(blob);
+    const a=document.createElement('a');a.href=url;a.download='CivicAlert.pdf';a.click();
+  }catch(e){alert('PDF export failed: '+e.message);}
 }
 
-document.addEventListener('DOMContentLoaded',()=>{
-  if(navigator.geolocation){
-    navigator.geolocation.getCurrentPosition(
-      pos=>{USER_LAT=pos.coords.latitude;USER_LNG=pos.coords.longitude;run(false);},
-      ()=>{run(false);},
-      {timeout:5000,maximumAge:60000}
-    );
-  }else{run(false);}
-  setInterval(()=>run(false),120000);
+// ── BOOT ──
+window.addEventListener('DOMContentLoaded',()=>{
+  if(navigator.geolocation){navigator.geolocation.getCurrentPosition(
+    p=>{USER_LAT=p.coords.latitude;USER_LNG=p.coords.longitude;run(true);},
+    ()=>run(true),{timeout:4000});
+  }else run(true);
 });
-</script>
-
-<!-- ── FLOATING AI CHATBOT ──────────────────────────────── -->
-<div id="float-chat-btn" onclick="toggleFloatChat()" style="
-  position:fixed;bottom:24px;right:24px;z-index:9000;
-  width:52px;height:52px;border-radius:50%;
-  background:var(--blue);color:#fff;
-  display:flex;align-items:center;justify-content:center;
-  font-size:22px;cursor:pointer;
-  box-shadow:0 4px 16px rgba(0,102,255,.35);
-  border:none;transition:transform .15s">💬</div>
-
-<div id="float-chat-panel" style="
-  position:fixed;bottom:88px;right:24px;z-index:9000;
-  width:320px;background:#fff;border-radius:12px;
-  border:1px solid #e5e7eb;
-  box-shadow:0 8px 32px rgba(0,0,0,.12);
-  display:none;flex-direction:column;overflow:hidden">
-  <div style="padding:12px 14px;border-bottom:1px solid #e5e7eb;display:flex;align-items:center;justify-content:space-between">
-    <span style="font-size:13px;font-weight:700;color:#111">AI Assistant</span>
-    <button onclick="toggleFloatChat()" style="background:none;border:none;font-size:16px;cursor:pointer;color:#9ca3af">✕</button>
-  </div>
-  <div id="det-chat-msgs" style="height:240px;overflow-y:auto;padding:12px;display:flex;flex-direction:column;gap:8px">
-    <div class="ai-msg-ai">Click any area in the Response Timeline to get AI guidance on what will happen and what to do.</div>
-  </div>
-  <div style="display:flex;border-top:1px solid #e5e7eb">
-    <input type="text" id="det-chat-input"
-      placeholder="Ask about this threat…"
-      onkeydown="if(event.key==='Enter')sendChat()"
-      style="flex:1;padding:10px 12px;font-size:12px;border:none;outline:none;font-family:inherit;color:#111"/>
-    <button onclick="sendChat()" style="padding:10px 16px;background:var(--blue);color:#fff;border:none;font-size:12px;font-weight:600;cursor:pointer">Ask</button>
-  </div>
-</div>
-
-<!-- ── POLICY SIMULATION MODAL ──────────────────────────────── -->
-<div id="sim-modal" style="display:none;position:fixed;inset:0;z-index:9500;background:rgba(0,0,0,.45);align-items:center;justify-content:center">
-  <div style="background:#fff;border-radius:12px;width:480px;max-width:94vw;max-height:88vh;overflow-y:auto;padding:24px;position:relative">
-    <button onclick="closeSimulate()" style="position:absolute;top:14px;right:14px;background:none;border:none;font-size:18px;cursor:pointer;color:#9ca3af">✕</button>
-    <div style="font-size:13px;font-weight:700;color:var(--blue);text-transform:uppercase;letter-spacing:.08em;margin-bottom:4px">Policy Simulation</div>
-    <div style="font-size:18px;font-weight:700;color:#111;margin-bottom:16px" id="sim-area-title">—</div>
-
-    <!-- Before/after scores -->
-    <div id="sim-before-after" style="display:none;background:#f8faff;border-radius:8px;padding:14px;margin-bottom:14px;border:1px solid #dbeafe">
-      <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:10px">
-        <div style="text-align:center">
-          <div style="font-size:11px;color:#6b7280;font-weight:600;text-transform:uppercase;letter-spacing:.06em;margin-bottom:4px">Risk Before</div>
-          <div style="font-size:36px;font-weight:700;color:#c62828" id="sim-before">—</div>
-        </div>
-        <div style="text-align:center">
-          <div style="font-size:11px;color:#6b7280;font-weight:600;text-transform:uppercase;letter-spacing:.06em;margin-bottom:4px">Risk After Fix</div>
-          <div style="font-size:36px;font-weight:700;color:#15803d" id="sim-after">—</div>
-        </div>
-      </div>
-      <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:8px">
-        <div style="text-align:center;background:#fff;border-radius:6px;padding:8px 4px">
-          <div style="font-size:16px;font-weight:700;color:#1d4ed8" id="sim-residents">—</div>
-          <div style="font-size:9px;color:#6b7280;text-transform:uppercase;letter-spacing:.05em;margin-top:2px">Residents protected</div>
-        </div>
-        <div style="text-align:center;background:#fff;border-radius:6px;padding:8px 4px">
-          <div style="font-size:16px;font-weight:700;color:#1d4ed8" id="sim-cost">—</div>
-          <div style="font-size:9px;color:#6b7280;text-transform:uppercase;letter-spacing:.05em;margin-top:2px">Repair cost</div>
-        </div>
-        <div style="text-align:center;background:#fff;border-radius:6px;padding:8px 4px">
-          <div style="font-size:16px;font-weight:700;color:#15803d" id="sim-roi">—</div>
-          <div style="font-size:9px;color:#6b7280;text-transform:uppercase;letter-spacing:.05em;margin-top:2px">ROI</div>
-        </div>
-      </div>
-      <div style="margin-top:10px;padding-top:10px;border-top:1px solid #e5e7eb;font-size:12px;font-weight:600;color:#111" id="sim-rec">—</div>
-      <div style="font-size:11px;color:#6b7280;margin-top:4px" id="sim-teams">—</div>
-    </div>
-
-    <!-- Issue checkboxes -->
-    <div style="font-size:11px;font-weight:600;color:#374151;text-transform:uppercase;letter-spacing:.06em;margin-bottom:8px">Select issues to fix:</div>
-    <div id="sim-issues-list" style="display:flex;flex-direction:column;gap:6px;margin-bottom:16px"></div>
-    <div id="sim-status" style="font-size:12px;color:#6b7280;margin-bottom:12px;min-height:16px"></div>
-    <button onclick="runSimulate()" style="width:100%;padding:10px;background:var(--blue);color:#fff;border:none;border-radius:8px;font-size:13px;font-weight:600;cursor:pointer" id="sim-run-btn">
-      Run Simulation
-    </button>
-  </div>
-</div>
-
-<script>
-
-// ═══════════════════════════════════════════════════════
-//  POLICY SIMULATION
-// ═══════════════════════════════════════════════════════
-let _simArea = '', _simIssueIds = [];
-
-function openSimulate(area, preselectedIds) {
-  _simArea = area;
-  const modal = g('sim-modal');
-  g('sim-area-title').textContent = area + ' — What If We Repair?';
-  g('sim-before-after').style.display = 'none';
-  g('sim-status').textContent = '';
-
-  // Build issue checkboxes from current data
-  const areaData = D ? D.areas.find(a => a.area === area) : null;
-  const issues = areaData ? (areaData.affected_issues || []) : [];
-  const listEl = g('sim-issues-list');
-
-  if (!issues.length) {
-    listEl.innerHTML = '<div style="font-size:12px;color:#6b7280;padding:10px 0">No open issues found for this area in the current dataset.</div>';
-  } else {
-    listEl.innerHTML = issues.map(iss => `
-      <label style="display:flex;align-items:flex-start;gap:10px;padding:8px 10px;background:#f9fafb;border-radius:6px;cursor:pointer;border:1px solid #f3f4f6">
-        <input type="checkbox" value="${iss.id}" ${preselectedIds && preselectedIds.includes(iss.id) ? 'checked' : ''}
-          style="margin-top:2px;cursor:pointer"/>
-        <div>
-          <div style="font-size:12px;font-weight:600;color:#111">#AP-${iss.id} · ${iss.tag}</div>
-          <div style="font-size:11px;color:#6b7280">${iss.description || '—'}</div>
-          <div style="font-size:10px;margin-top:2px">
-            <span style="background:${iss.severity==='high'?'#fef2f2':'#fff7ed'};color:${iss.severity==='high'?'#991b1b':'#c2410c'};padding:1px 6px;border-radius:3px;font-weight:600">${iss.severity}</span>
-          </div>
-        </div>
-      </label>`).join('');
-  }
-
-  modal.style.display = 'flex';
-}
-
-function closeSimulate() {
-  g('sim-modal').style.display = 'none';
-}
-
-async function runSimulate() {
-  const checkboxes = g('sim-issues-list').querySelectorAll('input[type=checkbox]:checked');
-  const ids = Array.from(checkboxes).map(c => c.value);
-  if (!ids.length) { g('sim-status').textContent = 'Select at least one issue to simulate.'; return; }
-
-  const btn = g('sim-run-btn');
-  btn.textContent = 'Simulating...'; btn.disabled = true;
-  g('sim-status').textContent = 'Running simulation...';
-
-  try {
-    const res = await fetch('/api/simulate-repair', {
-      method: 'POST',
-      headers: {'Content-Type': 'application/json'},
-      body: JSON.stringify({ area: _simArea, issue_ids: ids })
-    });
-    const data = await res.json();
-    if (data.error) { g('sim-status').textContent = 'Error: ' + data.error; return; }
-
-    // Show results
-    g('sim-before').textContent = data.baseline_risk;
-    g('sim-after').textContent = data.improved_risk;
-    g('sim-residents').textContent = (data.residents_protected || 0).toLocaleString('en-IN');
-    g('sim-cost').textContent = '₹' + Math.round((data.repair_cost_inr || 0) / 1000) + 'K';
-    g('sim-roi').textContent = data.roi + 'x ROI';
-    g('sim-rec').textContent = data.recommendation || '—';
-    g('sim-teams').textContent = `Deploy ${data.deploy_teams} team${data.deploy_teams>1?'s':''} · Est. ${data.estimated_hours}h · Emergency avoided: ₹${Math.round((data.emergency_avoided_inr||0)/1000)}K`;
-    g('sim-before-after').style.display = 'block';
-    g('sim-status').textContent = '';
-  } catch(e) {
-    g('sim-status').textContent = 'Could not reach server. Try again.';
-  } finally {
-    btn.textContent = 'Run Simulation'; btn.disabled = false;
-  }
-}
-
-// Close modal on outside click
-g('sim-modal').addEventListener('click', function(e) {
-  if (e.target === this) closeSimulate();
-});
-
 </script>
 </body>
 </html>
