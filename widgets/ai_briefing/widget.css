@@ -1,0 +1,4 @@
+/* AI Briefing Widget — override base styles here */
+.ap-briefing--emergency { border-color: #E24B4A; }
+.ap-briefing--warning   { border-color: #EDA100; }
+.ap-briefing--watch     { border-color: #378ADD; }

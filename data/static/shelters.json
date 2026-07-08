@@ -1,0 +1,102 @@
+{
+  "version": "1.0",
+  "description": "Emergency shelters across Delhi. Capacity = max people. Used by NGO Preparedness and Shelter Intelligence.",
+  "shelters": [
+    {
+      "name": "Chandni Chowk Community Hall",
+      "area": "Chandni Chowk",
+      "lat": 28.6507,
+      "lng": 77.2334,
+      "capacity": 500,
+      "type": "community_hall"
+    },
+    {
+      "name": "Sadar Bazar School Shelter",
+      "area": "Sadar Bazar",
+      "lat": 28.655,
+      "lng": 77.205,
+      "capacity": 400,
+      "type": "school"
+    },
+    {
+      "name": "Paharganj Night Shelter",
+      "area": "Paharganj",
+      "lat": 28.644,
+      "lng": 77.213,
+      "capacity": 300,
+      "type": "night_shelter"
+    },
+    {
+      "name": "Rohini Sector 7 Ground",
+      "area": "Rohini",
+      "lat": 28.748,
+      "lng": 77.067,
+      "capacity": 1200,
+      "type": "open_ground"
+    },
+    {
+      "name": "Dwarka Sector 10 Community",
+      "area": "Dwarka",
+      "lat": 28.5823,
+      "lng": 77.05,
+      "capacity": 800,
+      "type": "community_hall"
+    },
+    {
+      "name": "Karol Bagh Relief Centre",
+      "area": "Karol Bagh",
+      "lat": 28.652,
+      "lng": 77.1904,
+      "capacity": 600,
+      "type": "relief_centre"
+    },
+    {
+      "name": "Okhla Industrial Shelter",
+      "area": "Okhla",
+      "lat": 28.5244,
+      "lng": 77.286,
+      "capacity": 700,
+      "type": "community_hall"
+    },
+    {
+      "name": "Lajpat Nagar Park Shelter",
+      "area": "Lajpat Nagar",
+      "lat": 28.57,
+      "lng": 77.2433,
+      "capacity": 450,
+      "type": "park"
+    },
+    {
+      "name": "Janakpuri Community Centre",
+      "area": "Janakpuri",
+      "lat": 28.6219,
+      "lng": 77.0878,
+      "capacity": 500,
+      "type": "community_hall"
+    },
+    {
+      "name": "Shahdara Relief Ground",
+      "area": "Shahdara",
+      "lat": 28.673,
+      "lng": 77.288,
+      "capacity": 900,
+      "type": "open_ground"
+    },
+    {
+      "name": "Mayur Vihar Relief Centre",
+      "area": "Mayur Vihar",
+      "lat": 28.606,
+      "lng": 77.29,
+      "capacity": 600,
+      "type": "relief_centre"
+    },
+    {
+      "name": "Vasant Kunj Community Hall",
+      "area": "Vasant Kunj",
+      "lat": 28.5205,
+      "lng": 77.1575,
+      "capacity": 400,
+      "type": "community_hall"
+    }
+  ]
+}

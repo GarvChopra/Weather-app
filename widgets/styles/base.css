@@ -1,0 +1,128 @@
+/* AreaPulse Widget Base Styles
+   Namespace: .ap-  (never conflicts with host portal CSS)
+   ---------------------------------------------------------------- */
+
+/* ── Reset for widget containers ─────────────────────────────── */
+[data-ap-widget] {
+  box-sizing: border-box;
+  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  font-size: 14px;
+  line-height: 1.5;
+  color: #1a1a18;
+}
+[data-ap-widget] * { box-sizing: border-box; }
+
+/* ── Card container ──────────────────────────────────────────── */
+.ap-card {
+  background: #ffffff;
+  border: 0.5px solid #d3d1c7;
+  border-radius: 12px;
+  padding: 16px 18px;
+  width: 100%;
+}
+.ap-card + .ap-card { margin-top: 12px; }
+
+/* ── Typography ──────────────────────────────────────────────── */
+.ap-widget-title {
+  font-size: 12px;
+  font-weight: 500;
+  color: #898781;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  margin: 0 0 10px;
+}
+.ap-label  { font-size: 12px; color: #898781; }
+.ap-value  { font-size: 14px; font-weight: 500; color: #1a1a18; }
+.ap-muted  { font-size: 12px; color: #b4b2a9; }
+
+/* ── Alert level badges ──────────────────────────────────────── */
+.ap-alert-badge {
+  display: inline-block;
+  font-size: 11px;
+  font-weight: 500;
+  padding: 3px 10px;
+  border-radius: 10px;
+  letter-spacing: 0.02em;
+}
+.ap-alert-badge--forecast  { background: #E6F1FB; color: #0C447C; }
+.ap-alert-badge--watch     { background: #FAEEDA; color: #633806; }
+.ap-alert-badge--warning   { background: #FEF2F2; color: #791F1F; }
+.ap-alert-badge--emergency { background: #E24B4A; color: #ffffff; }
+
+/* ── Rows and grids ──────────────────────────────────────────── */
+.ap-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 8px 0;
+  border-bottom: 0.5px solid #f1f0ee;
+}
+.ap-row:last-child { border-bottom: none; }
+
+.ap-grid-2 {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+}
+
+/* ── Stats ───────────────────────────────────────────────────── */
+.ap-stat {
+  background: #f8f8f7;
+  border-radius: 8px;
+  padding: 10px 12px;
+  text-align: center;
+}
+.ap-stat__value { font-size: 22px; font-weight: 500; color: #1a1a18; }
+.ap-stat__label { font-size: 11px; color: #898781; margin-top: 2px; }
+
+/* ── Action list ─────────────────────────────────────────────── */
+.ap-action-list { list-style: none; padding: 0; margin: 8px 0 0; }
+.ap-action-item {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  padding: 6px 0;
+  border-bottom: 0.5px solid #f1f0ee;
+  font-size: 13px;
+  color: #52514e;
+}
+.ap-action-item:last-child { border-bottom: none; }
+.ap-action-item::before {
+  content: "›";
+  color: #185FA5;
+  font-weight: 500;
+  flex-shrink: 0;
+}
+
+/* ── Progress bar ────────────────────────────────────────────── */
+.ap-progress-track {
+  height: 5px;
+  background: #e1e0d9;
+  border-radius: 3px;
+  overflow: hidden;
+  margin-top: 5px;
+}
+.ap-progress-fill {
+  height: 100%;
+  border-radius: 3px;
+  transition: width 0.4s ease;
+}
+.ap-progress-fill--good    { background: #639922; }
+.ap-progress-fill--medium  { background: #EDA100; }
+.ap-progress-fill--poor    { background: #E24B4A; }
+
+/* ── Loading & error states ──────────────────────────────────── */
+.ap-loading {
+  padding: 16px;
+  text-align: center;
+  color: #898781;
+  font-size: 13px;
+}
+.ap-error {
+  padding: 12px 14px;
+  background: #FEF2F2;
+  border: 0.5px solid #F7C1C1;
+  border-radius: 8px;
+  color: #791F1F;
+  font-size: 13px;
+}

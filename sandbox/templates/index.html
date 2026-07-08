@@ -1,0 +1,1009 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1.0">
+<title>AreaPulse CivicAlert</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css">
+<style>
+/* ══ VARIABLES ══════════════════════════════════════════════ */
+:root{
+  --bg:#FAFAFA;--surface:#FFFFFF;--surface-2:#F9FAFB;--subtle:#F4F4F5;--hover:#EBEBEC;
+  --line:#E5E7EB;--line-2:#F3F4F6;
+  --t1:#111827;--t2:#374151;--t3:#6B7280;--faint:#9CA3AF;
+  --accent:#5B6AD0;--accent-50:#EEF0FB;--accent-100:#DDE0F7;--accent-200:#C4C9ED;
+  --accent-600:#4A58BF;--accent-700:#3845A8;
+  --s-red:#EF4444;--s-red-bg:#FEF2F2;--s-red-b:#FECACA;
+  --s-amber:#D97706;--s-amber-bg:#FFFBEB;--s-amber-b:#FDE68A;
+  --s-green:#059669;--s-green-bg:#ECFDF5;--s-green-b:#A7F3D0;
+  --s-blue:#2563EB;--s-blue-bg:#EFF6FF;--s-blue-b:#BFDBFE;
+  --shadow-sm:0 1px 2px rgba(0,0,0,.05);
+  --shadow-md:0 4px 6px rgba(0,0,0,.07),0 2px 4px rgba(0,0,0,.04);
+  --shadow-lg:0 10px 15px rgba(0,0,0,.08),0 4px 6px rgba(0,0,0,.04);
+  --r:12px;--r-sm:6px;--r-lg:14px;
+  --t-base:180ms ease;--t-spring:260ms cubic-bezier(.34,1.56,.64,1);
+}
+/* ══ RESET ══ */
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+html{font-size:14px;-webkit-font-smoothing:antialiased}
+body{font-family:'Inter',-apple-system,sans-serif;background:var(--bg);color:var(--t2);line-height:1.5}
+button{cursor:pointer;border:none;background:none;font-family:inherit;font-size:inherit}
+a{color:inherit;text-decoration:none}
+/* ══ LAYOUT ══ */
+.wrap{max-width:1340px;margin:0 auto;padding:clamp(14px,2.5vw,24px)}
+@keyframes beat{0%,100%{transform:scale(1)}50%{transform:scale(1.25)}}
+@keyframes spin{to{transform:rotate(360deg)}}
+@keyframes fadein{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+/* ══ LOADER ══ */
+#loader{position:fixed;inset:0;background:#fff;z-index:9999;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:16px;transition:opacity .3s}
+#loader:not(.on){opacity:0;pointer-events:none}
+.loader-ring{width:36px;height:36px;border:3px solid var(--accent-100);border-top-color:var(--accent);border-radius:50%;animation:spin 1s linear infinite}
+#loader-step{font-size:15px;font-weight:700;color:var(--t1)}
+#loader-status{font-size:12px;color:var(--faint)}
+/* ══ EMERGENCY POPUP ══ */
+.epop{display:none;align-items:center;gap:14px;padding:13px clamp(14px,3vw,24px);background:linear-gradient(90deg,#B91C1C,#DC2626);color:#fff}
+.epop.on{display:flex}
+.epop .ep-ic{width:44px;height:44px;border-radius:12px;background:rgba(255,255,255,.18);display:flex;align-items:center;justify-content:center;font-size:22px;flex-shrink:0;animation:beat 1.3s infinite}
+.epop .ep-t{font-size:15px;font-weight:800}
+.epop .ep-s{font-size:12.5px;opacity:.92;margin-top:2px}
+.epop .ep-act{display:flex;gap:8px;flex-shrink:0;margin-left:auto}
+.epop .ep-btn{background:#fff;color:#B91C1C;font-weight:700;font-size:12.5px;padding:8px 14px;border-radius:9px}
+.epop .ep-btn.ghost{background:rgba(255,255,255,.16);color:#fff}
+.epop .ep-x{background:rgba(255,255,255,.16);width:30px;height:30px;border-radius:8px;font-size:14px;flex-shrink:0;display:flex;align-items:center;justify-content:center}
+/* ══ ALERT STRIP ══ */
+.strip{display:none;align-items:center;gap:14px;padding:11px clamp(14px,3vw,26px);background:var(--accent-700);color:#fff}
+.strip.on{display:flex}
+.strip .pulse{width:8px;height:8px;border-radius:50%;background:#fff;animation:beat 1.6s infinite;flex-shrink:0}
+.strip .s-ttl{font-size:13px;font-weight:700}
+.strip .s-sub{font-size:12px;opacity:.85}
+.strip .s-pills{margin-left:auto;display:flex;gap:8px;flex-wrap:wrap}
+.strip .s-pill{background:rgba(255,255,255,.16);border:1px solid rgba(255,255,255,.25);padding:3px 12px;border-radius:20px;font-size:12px;font-weight:600}
+/* ══ HERO ══ */
+.hero{background:linear-gradient(135deg,var(--accent-700) 0%,var(--accent-600) 55%,var(--accent) 100%);border-radius:var(--r-lg);padding:clamp(20px,3vw,28px) clamp(20px,3.5vw,32px);color:#fff;position:relative;overflow:hidden;box-shadow:var(--shadow-lg);margin-bottom:20px;transition:background .5s}
+.hero::after{content:'';position:absolute;top:-60px;right:-40px;width:280px;height:280px;border-radius:50%;background:rgba(255,255,255,.08)}
+.hero::before{content:'';position:absolute;bottom:-90px;right:120px;width:200px;height:200px;border-radius:50%;background:rgba(255,255,255,.05)}
+.hero-grid{position:relative;z-index:2;display:flex;align-items:center;justify-content:space-between;gap:24px;flex-wrap:wrap}
+.hero-eyebrow{font-size:11px;font-weight:600;letter-spacing:.08em;color:rgba(255,255,255,.72);margin-bottom:8px}
+.hero-ttl{font-size:clamp(20px,3vw,27px);font-weight:800;letter-spacing:-.02em;line-height:1.15}
+.hero-sub{font-size:13px;color:rgba(255,255,255,.8);margin-top:7px;max-width:540px}
+.hero-chips{display:flex;gap:8px;flex-wrap:wrap;margin-top:15px}
+.hchip{padding:5px 13px;border-radius:20px;font-size:11.5px;font-weight:600;background:rgba(255,255,255,.15);border:1px solid rgba(255,255,255,.24);backdrop-filter:blur(4px)}
+.hchip.alert{background:#fff;color:var(--accent-700)}
+.hero-temp{display:flex;flex-direction:column;align-items:flex-end;gap:12px}
+.hero-tempval{display:flex;align-items:baseline;gap:4px}
+.hero-tempval .n{font-size:clamp(42px,7vw,58px);font-weight:800;line-height:.9;letter-spacing:-.03em}
+.hero-tempval .u{font-size:20px;font-weight:600;opacity:.7}
+.hero-cond{font-size:13px;font-weight:500;color:rgba(255,255,255,.82);text-align:right}
+.hero-stats{display:flex;background:rgba(255,255,255,.12);border:1px solid rgba(255,255,255,.18);border-radius:14px;overflow:hidden}
+.hstat{padding:11px 16px;text-align:center;min-width:74px}
+.hstat+.hstat{border-left:1px solid rgba(255,255,255,.15)}
+.hstat .v{font-size:18px;font-weight:700;line-height:1}
+.hstat .l{font-size:9px;text-transform:uppercase;letter-spacing:.06em;color:rgba(255,255,255,.62);margin-top:5px}
+@media(max-width:520px){.hero-grid{flex-direction:column;align-items:flex-start}.hero-temp{align-items:flex-start;width:100%}.hero-cond{text-align:left}}
+/* ══ NEW: DEPLOY COUNTDOWN STRIP ══ */
+.deploy-strip{background:rgba(0,0,0,.18);border:1px solid rgba(255,255,255,.2);border-radius:10px;padding:9px 16px;margin-top:14px;position:relative;z-index:2}
+.deploy-inner{display:flex;align-items:center;gap:8px;flex-wrap:wrap;font-size:12.5px;color:rgba(255,255,255,.92)}
+.deploy-inner b{color:#fff;font-weight:700}
+.deploy-time{font-weight:700;color:#fff;font-size:14px}
+.deploy-cdown{font-weight:700;color:#FDE68A;font-size:13px;margin-left:auto}
+/* ══ SIMBAR ══ */
+.simbar{display:flex;align-items:center;gap:12px;flex-wrap:wrap;background:var(--surface);border:1px solid var(--line);border-radius:var(--r);padding:12px 18px;margin-bottom:16px;box-shadow:var(--shadow-sm)}
+.simbar .lbl{font-size:12px;font-weight:600;color:var(--faint)}
+.simbtns{display:flex;gap:6px;flex-wrap:wrap}
+.sbtn{padding:7px 14px;border-radius:9px;font-size:12.5px;font-weight:600;color:var(--t3);background:var(--subtle);border:1px solid var(--line);transition:var(--t-base)}
+.sbtn:hover{border-color:var(--accent-200);color:var(--accent-700)}
+.sbtn.on{background:var(--accent);color:#fff;border-color:var(--accent)}
+.sim-note{margin-left:auto;font-size:11px;color:var(--faint)}
+@media(max-width:700px){.sim-note{display:none}}
+/* ══ NEW: DEPARTMENT FILTER BAR ══ */
+.deptbar{display:flex;align-items:center;gap:12px;flex-wrap:wrap;background:var(--surface);border:1px solid var(--line);border-radius:var(--r);padding:10px 18px;margin-bottom:16px;box-shadow:var(--shadow-sm)}
+.deptbar .deptbar-lbl{font-size:12px;font-weight:600;color:var(--faint);flex-shrink:0}
+.deptbtns{display:flex;gap:6px;flex-wrap:wrap}
+.dbtn{padding:5px 13px;border-radius:8px;font-size:12px;font-weight:600;color:var(--t3);background:var(--subtle);border:1px solid var(--line);transition:var(--t-base)}
+.dbtn:hover{border-color:var(--accent-200);color:var(--accent)}
+.dbtn.on{background:var(--accent-50);color:var(--accent-700);border-color:var(--accent-200)}
+.what-changed{font-size:12px;color:var(--t3);margin-left:auto;display:flex;align-items:center;gap:6px}
+.delta-up{color:var(--s-red);font-weight:700}
+.delta-dn{color:var(--s-green);font-weight:700}
+/* ══ PREDICTION STATEMENT ══ */
+.pred{background:var(--surface);border:1px solid var(--line);border-radius:var(--r);padding:22px 24px;margin-bottom:20px;box-shadow:var(--shadow-sm);position:relative;overflow:hidden}
+.pred::before{content:'';position:absolute;left:0;top:0;bottom:0;width:4px;background:var(--accent);transition:background .5s}
+.pred-top{display:flex;align-items:center;justify-content:space-between;margin-bottom:12px;gap:10px;flex-wrap:wrap}
+.pred-mode{display:inline-flex;align-items:center;gap:8px;font-size:11px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--accent-700)}
+.pred-mode .d{width:7px;height:7px;border-radius:50%;background:var(--accent);animation:beat 2s infinite}
+.pred-meta{font-size:11.5px;color:var(--faint)}
+.pred-stmt{font-size:clamp(15px,2vw,18px);font-weight:500;line-height:1.55;letter-spacing:-.01em}
+.pred-stmt b{color:var(--accent-700);font-weight:700}
+.pred-foot{margin-top:14px;padding-top:12px;border-top:1px solid var(--line-2);font-size:11px;color:var(--faint);display:flex;align-items:center;gap:8px}
+.pred-foot .dm{width:5px;height:5px;border-radius:50%;background:var(--accent-200)}
+/* ══ MAIN GRID ══ */
+.main-grid{display:grid;grid-template-columns:minmax(0,1fr) 340px;gap:20px;align-items:start}
+@media(max-width:1080px){.main-grid{grid-template-columns:1fr}}
+/* ══ SECTION HEAD ══ */
+.sec-head{display:flex;align-items:baseline;justify-content:space-between;margin-bottom:14px;gap:12px;flex-wrap:wrap}
+.sec-ttl{font-size:12px;font-weight:700;letter-spacing:.07em;text-transform:uppercase;color:var(--accent-700)}
+.sec-sub{font-size:12px;color:var(--faint)}
+/* ══ CARDS ══ */
+.cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:16px}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:var(--r);overflow:hidden;cursor:pointer;transition:transform .2s cubic-bezier(.2,.7,.3,1),box-shadow .2s,border-color .2s;box-shadow:var(--shadow-sm);position:relative;display:flex;flex-direction:column}
+.card:hover{transform:translateY(-4px);box-shadow:var(--shadow-md);border-color:var(--accent-100)}
+.card.fire-card{border-color:#FCA5A5}
+.card.fire-card .card-vis{background:#FEF2F2}
+.card.fire-card .card-score{color:#DC2626}
+.card-vis{height:92px;background:var(--accent-50);display:flex;align-items:center;justify-content:center;position:relative;overflow:hidden}
+.card-vis .emoji{font-size:42px;line-height:1;filter:drop-shadow(0 4px 8px rgba(15,23,42,.12));z-index:2}
+.card-vis::before{content:'';position:absolute;top:-30px;right:-20px;width:90px;height:90px;border-radius:50%;background:rgba(46,144,250,.08)}
+.card-body{padding:15px 17px;display:flex;flex-direction:column;flex:1}
+.card-row{display:flex;align-items:center;justify-content:space-between;margin-bottom:4px;gap:6px}
+.card-score{font-size:29px;font-weight:800;line-height:1;letter-spacing:-.02em;color:var(--accent-700)}
+.card-score .s{font-size:13px;font-weight:600;color:var(--faint)}
+.card-badge{padding:4px 10px;border-radius:20px;font-size:10.5px;font-weight:700}
+.badge-crit{background:var(--accent-700);color:#fff}
+.badge-high{background:var(--accent);color:#fff}
+.badge-med{background:var(--accent-50);color:var(--accent-700);border:1px solid var(--accent-100)}
+.badge-low{background:var(--surface-2);color:var(--faint);border:1px solid var(--line)}
+.card-name{font-size:15px;font-weight:700;color:var(--t1);margin-bottom:2px}
+.card-dept{font-size:12px;color:var(--faint);margin-bottom:8px}
+.card-bar{height:4px;background:var(--subtle);border-radius:2px;overflow:hidden;margin-bottom:10px}
+.card-bar .fill{height:100%;border-radius:2px;transition:width .5s}
+.card-tags{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:10px}
+.tag{padding:3px 9px;border-radius:9px;font-size:11px;font-weight:500;background:var(--subtle);color:var(--t3);border:1px solid var(--line)}
+.tag.hot{background:var(--accent-50);color:var(--accent-700);border-color:var(--accent-100)}
+.tag.hi{background:var(--s-red-bg);color:var(--s-red);border-color:var(--s-red-b)}
+.card-cta{margin-top:auto;font-size:12px;font-weight:600;color:var(--accent);display:flex;align-items:center;gap:4px}
+.card-cta .arw{font-size:14px}
+/* ══ NEW: CARD EXTRA FEATURES ══ */
+.card-score-wrap{display:flex;align-items:baseline;gap:6px}
+.card-delta{font-size:12px;font-weight:700;padding:2px 7px;border-radius:8px}
+.card-delta.up{background:var(--s-red-bg);color:var(--s-red)}
+.card-delta.dn{background:var(--s-green-bg);color:var(--s-green)}
+.card-delta.neu{display:none}
+.card-ppl{font-size:11px;color:var(--faint);margin-bottom:6px}
+.card-ppl b{color:var(--t3);font-weight:600}
+.alevel{padding:3px 9px;border-radius:9px;font-size:10px;font-weight:700;margin-left:auto}
+.alevel-emergency{background:var(--s-red-bg);color:var(--s-red)}
+.alevel-warning{background:var(--s-amber-bg);color:var(--s-amber)}
+.alevel-watch{background:var(--s-blue-bg);color:var(--s-blue)}
+.alevel-forecast{background:var(--subtle);color:var(--faint)}
+/* ══ SIDE PANELS ══ */
+.side{display:flex;flex-direction:column;gap:16px}
+.panel{background:var(--surface);border:1px solid var(--line);border-radius:var(--r);overflow:hidden;box-shadow:var(--shadow-sm)}
+.panel-head{display:flex;align-items:center;gap:12px;padding:14px 18px;border-bottom:1px solid var(--line-2)}
+.panel-head .ico{width:28px;height:28px;border-radius:8px;background:var(--accent-50);color:var(--accent-700);font-size:11px;font-weight:800;display:flex;align-items:center;justify-content:center;flex-shrink:0}
+.panel-head .t{font-size:13px;font-weight:700;color:var(--t1);flex:1}
+.panel-body{padding:14px 18px}
+.bulletin-txt{font-size:13px;line-height:1.7;color:var(--t2)}
+/* ══ NEW: BULLETIN ACTIONS ══ */
+.blt-actions{display:flex;gap:8px;margin-top:12px;padding-top:12px;border-top:1px solid var(--line-2)}
+.blt-act-btn{padding:6px 14px;border-radius:9px;font-size:12px;font-weight:600;background:var(--subtle);color:var(--t3);border:1px solid var(--line);transition:var(--t-base)}
+.blt-act-btn:hover{background:var(--accent-50);color:var(--accent-700);border-color:var(--accent-200)}
+.blt-act-btn.lang-active{background:var(--accent-50);color:var(--accent-700);border-color:var(--accent-200)}
+/* ══ LIVE FEED ══ */
+.feed-item{display:flex;gap:10px;padding:11px 0;border-bottom:1px solid var(--line-2)}
+.feed-item:last-child{border-bottom:none}
+.feed-item.fire .feed-issue{color:#B91C1C}
+.feed-src{width:28px;height:28px;border-radius:8px;background:var(--accent-50);color:var(--accent-700);font-size:10px;font-weight:800;display:flex;align-items:center;justify-content:center;flex-shrink:0}
+.feed-src.wa{background:#DCF8C6;color:#075E54}
+.feed-src.mp{background:#E8D5FF;color:#6B21A8}
+.feed-issue{font-size:12.5px;font-weight:500;color:var(--t2);display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+.feed-sev{font-size:10px;font-weight:700;padding:2px 7px;border-radius:6px}
+.fs-hi{background:var(--s-red-bg);color:var(--s-red)}
+.fs-med{background:var(--s-amber-bg);color:var(--s-amber)}
+.feed-fire{font-size:11px}
+.feed-meta{font-size:11px;color:var(--faint);margin-top:2px}
+/* ══ FOOTER LINKS ══ */
+.footer{padding:14px 0;display:flex;align-items:center;gap:14px;flex-wrap:wrap}
+.foot-b{font-size:12px;font-weight:700;color:var(--t1)}.foot-b em{font-style:normal;color:var(--accent)}
+.foot-links{display:flex;gap:14px;font-size:11px;color:var(--faint)}
+.foot-links a:hover{color:var(--t3)}
+#sync{font-size:11px;color:var(--faint);margin-left:auto}
+/* ══ PAGE SWITCH ══ */
+.page{display:none}.page.on{display:block;animation:fadein .3s ease}
+/* ══ FIRE TOGGLE NAV ══ */
+.top-nav{display:flex;align-items:center;gap:12px;padding:10px 0;margin-bottom:20px;flex-wrap:wrap}
+.fire-toggle{display:flex;align-items:center;gap:8px;padding:7px 16px;border-radius:10px;font-size:13px;font-weight:600;background:var(--surface);border:1px solid var(--line);color:var(--t2);transition:var(--t-base)}
+.fire-toggle:hover{border-color:#FCA5A5;color:#B91C1C;background:#FFF5F5}
+[data-mode=fire] .fire-toggle{background:#FEF2F2;color:#B91C1C;border-color:#FCA5A5}
+.rbtn{padding:7px 16px;border-radius:10px;font-size:13px;font-weight:600;background:var(--accent);color:#fff;border:1px solid var(--accent);transition:var(--t-base)}
+.rbtn:hover:not(:disabled){background:var(--accent-700)}
+.rbtn:disabled{opacity:.6;cursor:not-allowed}
+#sync{font-size:11px;color:var(--faint)}
+/* ══ DETAIL ══ */
+.det-hdr{display:flex;align-items:center;gap:16px;padding:16px 20px;background:var(--surface);border-bottom:1px solid var(--line);flex-wrap:wrap}
+.back{font-size:13px;font-weight:600;color:var(--accent);padding:6px 14px;border-radius:9px;background:var(--accent-50);transition:var(--t-base)}
+.back:hover{background:var(--accent-100)}
+.det-hdr .t{font-size:16px;font-weight:800;color:var(--t1)}
+.det-hdr .s{font-size:12px;color:var(--faint);margin-top:2px}
+.det-refresh{font-size:11px;color:var(--faint);margin-left:auto}
+.det-body{display:grid;grid-template-columns:minmax(0,1fr) 310px;gap:20px;padding:20px;align-items:start}
+@media(max-width:900px){.det-body{grid-template-columns:1fr}}
+.det-main .band{font-size:10px;font-weight:700;letter-spacing:.07em;text-transform:uppercase;color:var(--faint);padding:8px 0 4px;border-bottom:1px solid var(--line-2);margin-bottom:4px}
+.det-main .band.t0{color:var(--s-red)}
+.det-main .band.t1{color:var(--s-amber)}
+.det-main .band.t2{color:var(--t3)}
+.det-row{display:flex;align-items:center;gap:10px;padding:10px 12px;border-radius:10px;border:1px solid var(--line);margin-bottom:6px;cursor:pointer;transition:var(--t-base)}
+.det-row:hover{border-color:var(--accent-200);background:var(--accent-50)}
+.det-bar-wrap{flex:1;min-width:0}
+.det-area-name{font-size:13px;font-weight:700;color:var(--t1);margin-bottom:3px;display:flex;align-items:center;gap:6px}
+.det-bar{height:5px;border-radius:3px;background:var(--subtle);overflow:hidden;margin-bottom:4px}
+.det-bar-fill{height:100%;border-radius:3px;transition:width .4s}
+.det-tags{display:flex;gap:5px;flex-wrap:wrap}
+.det-score{font-size:16px;font-weight:800;color:var(--t1);min-width:36px;text-align:right}
+.det-tti{font-size:10px;color:var(--faint);text-align:right;margin-top:2px;white-space:nowrap}
+/* ══ NEW: DELTA IN DETAIL ROWS ══ */
+.row-delta{font-size:11px;font-weight:700;padding:2px 6px;border-radius:6px;flex-shrink:0}
+.row-delta.up{background:var(--s-red-bg);color:var(--s-red)}
+.row-delta.dn{background:var(--s-green-bg);color:var(--s-green)}
+/* ══ DETAIL SIDE ══ */
+.det-side{display:flex;flex-direction:column;gap:14px}
+.det-sec{background:var(--surface);border:1px solid var(--line);border-radius:var(--r);padding:16px 18px;box-shadow:var(--shadow-sm)}
+.det-sec-l{font-size:11px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--faint);margin-bottom:10px;display:flex;align-items:center;gap:6px}
+.stat-row{display:flex;align-items:center;justify-content:space-between;padding:7px 0;border-bottom:1px solid var(--line-2)}
+.stat-row:last-child{border-bottom:none}
+.stat-l{font-size:12px;color:var(--t3)}
+.stat-v{font-size:12.5px;font-weight:600;color:var(--t1)}
+.stat-v.acc{color:var(--accent-700)}
+.pill{padding:3px 10px;border-radius:9px;font-size:11px;font-weight:700}
+.conf-bar{height:5px;background:var(--subtle);border-radius:3px;overflow:hidden;margin-top:6px}
+.conf-fill{height:100%;background:var(--accent);border-radius:3px;transition:width .5s}
+.rec-box{background:var(--accent-50);border:1px solid var(--accent-100);border-radius:10px;padding:14px}
+.rec-l{font-size:11px;font-weight:700;letter-spacing:.05em;text-transform:uppercase;color:var(--accent-700);margin-bottom:8px;display:flex;align-items:center;gap:6px}
+.rec-ai{background:var(--accent);color:#fff;font-size:9px;padding:2px 6px;border-radius:5px}
+.rec-txt{font-size:13px;line-height:1.6;color:var(--t2)}
+.rec-btn{margin-top:12px;padding:8px 16px;border-radius:9px;font-size:12.5px;font-weight:700;background:var(--accent);color:#fff;width:100%;transition:var(--t-base)}
+.rec-btn:hover{background:var(--accent-700)}
+/* ══ NEW: AI EXPLANATION ══ */
+.explain-row{display:flex;align-items:flex-start;gap:8px;padding:6px 0;border-bottom:1px solid var(--line-2);font-size:12.5px;color:var(--t2)}
+.explain-row:last-child{border-bottom:none}
+.explain-ico{flex-shrink:0;font-size:14px}
+/* ══ MINI MAP ══ */
+.mini-map{height:160px;border-radius:9px;overflow:hidden;margin-bottom:10px}
+#det-map{height:100%}
+/* ══ CHAT ══ */
+.chat{background:var(--surface);border:1px solid var(--line);border-radius:var(--r);overflow:hidden;box-shadow:var(--shadow-sm)}
+.chat-head{display:flex;align-items:center;gap:10px;padding:12px 14px;border-bottom:1px solid var(--line-2);background:var(--accent-50)}
+.chat-head .ai{width:26px;height:26px;border-radius:7px;background:var(--accent);color:#fff;font-size:9px;font-weight:800;display:flex;align-items:center;justify-content:center}
+.chat-head .t{font-size:13px;font-weight:700;color:var(--t1);flex:1}
+.chat-head .st{font-size:10px;color:var(--s-green);font-weight:600}
+.chat-msgs{padding:12px 14px;min-height:80px;max-height:200px;overflow-y:auto;display:flex;flex-direction:column;gap:10px}
+.msg{max-width:85%;font-size:12.5px;line-height:1.55}
+.msg.user{align-self:flex-end;background:var(--accent);color:#fff;padding:8px 12px;border-radius:11px 11px 3px 11px}
+.msg.ai{align-self:flex-start;background:var(--subtle);color:var(--t2);padding:8px 12px;border-radius:11px 11px 11px 3px}
+.chat-suggest{display:flex;gap:6px;padding:8px 14px;flex-wrap:wrap;border-top:1px solid var(--line-2)}
+.cs{padding:5px 11px;border-radius:8px;font-size:11.5px;background:var(--accent-50);color:var(--accent-700);border:1px solid var(--accent-100);cursor:pointer;transition:var(--t-base)}
+.cs:hover{background:var(--accent-100)}
+.chat-input-row{display:flex;gap:8px;padding:10px 12px;border-top:1px solid var(--line-2)}
+.chat-input-row input{flex:1;border:1px solid var(--line);border-radius:8px;padding:8px 12px;font-size:13px;background:var(--subtle);color:var(--t1);outline:none}
+.chat-input-row input:focus{border-color:var(--accent)}
+.chat-input-row button{padding:8px 14px;border-radius:8px;font-size:13px;font-weight:600;background:var(--accent);color:#fff}
+/* ══ FIRE STATIONS ══ */
+.fs-item{display:flex;align-items:center;gap:10px;padding:8px 0;border-bottom:1px solid var(--line-2)}
+.fs-item:last-child{border-bottom:none}
+.fs-dot{width:8px;height:8px;border-radius:50%;background:#DC2626;flex-shrink:0}
+.fs-name{font-size:12.5px;font-weight:600;color:var(--t1)}
+.fs-dist{font-size:11px;color:var(--faint)}
+</style>
+</head>
+<body>
+
+<!-- ══ LOADER ══ -->
+<div id="loader" class="on">
+  <div class="loader-ring"></div>
+  <div id="loader-step">AreaPulse CivicAlert</div>
+  <div id="loader-status">Connecting…</div>
+</div>
+
+<!-- ══ EMERGENCY POPUP ══ -->
+<div class="epop" id="epop">
+  <div class="ep-ic" id="ep-ic">⚡</div>
+  <div class="ep-body">
+    <div class="ep-t" id="ep-t">—</div>
+    <div class="ep-s" id="ep-s">—</div>
+  </div>
+  <div class="ep-act">
+    <button class="ep-btn" onclick="epopAction()" id="ep-btn">View</button>
+    <button class="ep-btn ghost" onclick="closeEpop()">Dismiss</button>
+  </div>
+  <button class="ep-x" onclick="closeEpop()">✕</button>
+</div>
+
+<!-- ══ ALERT STRIP ══ -->
+<div id="strip" class="strip">
+  <div class="pulse"></div>
+  <div><div class="s-ttl" id="st-ttl">ALERT</div></div>
+  <div class="s-sub" id="st-sub"></div>
+  <div class="s-pills"><span class="s-pill" id="st-p1">—</span><span class="s-pill" id="st-p2">—</span></div>
+</div>
+
+<!-- ══ DASHBOARD ══ -->
+<div id="dash-page" class="page on">
+<div class="wrap">
+  <!-- NAV -->
+  <div class="top-nav">
+    <button class="fire-toggle" onclick="toggleFire()">🔥 <span id="ft-label">Fire Command</span></button>
+    <span id="sync" style="font-size:11px;color:var(--faint)"></span>
+    <button class="rbtn" id="rbtn" onclick="run()">↻ Refresh</button>
+  </div>
+
+  <!-- HERO -->
+  <div class="hero">
+    <div class="hero-grid">
+      <div style="flex:1;min-width:240px">
+        <div class="hero-eyebrow" id="h-eyebrow">DELHI · LIVE DATA</div>
+        <div class="hero-ttl" id="h-ttl">Analysing…</div>
+        <div class="hero-sub" id="h-sub">Fetching live weather and civic data</div>
+        <div class="hero-chips" id="h-chips"></div>
+        <!-- ══ NEW: DEPLOY COUNTDOWN ══ -->
+        <div id="deploy-strip" class="deploy-strip" style="display:none">
+          <div class="deploy-inner">
+            <span id="deploy-label-txt">Deploy teams</span>
+            <span>→</span>
+            <span class="deploy-time" id="deploy-by-time">—</span>
+            <span class="deploy-cdown" id="deploy-cdown"></span>
+          </div>
+        </div>
+      </div>
+      <div class="hero-temp">
+        <div class="hero-tempval"><div class="n" id="wx-t">—</div><div class="u">°C</div></div>
+        <div class="hero-cond" id="wx-cond">—</div>
+        <div class="hero-stats">
+          <div class="hstat"><div class="v" id="wx-r">—</div><div class="l">Rain</div></div>
+          <div class="hstat"><div class="v" id="wx-6">—</div><div class="l">Next 6h</div></div>
+          <div class="hstat"><div class="v" id="wx-a">—</div><div class="l">AQI</div></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- SIMBAR -->
+  <div class="simbar">
+    <span class="lbl">Simulate weather:</span>
+    <div class="simbtns">
+      <button class="sbtn on" onclick="setSim(0,this)">Live</button>
+      <button class="sbtn" onclick="setSim(5,this)">Light Rain</button>
+      <button class="sbtn" onclick="setSim(25,this)">Heavy Rain</button>
+      <button class="sbtn" onclick="setSim(40,this)">Thunderstorm</button>
+    </div>
+    <span class="sim-note">Preview how risk scores shift under different conditions</span>
+  </div>
+
+  <!-- ══ NEW: DEPARTMENT FILTER + WHAT CHANGED ══ -->
+  <div class="deptbar" id="deptbar">
+    <span class="deptbar-lbl">Dept:</span>
+    <div class="deptbtns">
+      <button class="dbtn on" onclick="setDept('All',this)">All</button>
+      <button class="dbtn" onclick="setDept('DJB',this)">DJB</button>
+      <button class="dbtn" onclick="setDept('BSES',this)">BSES</button>
+      <button class="dbtn" onclick="setDept('PWD',this)">PWD</button>
+      <button class="dbtn" onclick="setDept('MCD',this)">MCD</button>
+      <button class="dbtn" onclick="setDept('Fire Service',this)">Fire</button>
+    </div>
+    <div id="what-changed" class="what-changed" style="display:none"></div>
+  </div>
+
+  <!-- PREDICTION STATEMENT -->
+  <div class="pred">
+    <div class="pred-top">
+      <div class="pred-mode"><span class="d"></span><span id="pred-mode-txt">AI Prediction · Monitoring</span></div>
+      <span class="pred-meta" id="pred-meta">—</span>
+    </div>
+    <div class="pred-stmt" id="pred-stmt">Analysing…</div>
+    <div class="pred-foot">
+      <span class="dm"></span>XGBoost ML + Groq Llama-4-Scout ·
+      <span id="src-lbl">WeatherAPI + Neon Postgres</span>
+    </div>
+  </div>
+
+  <!-- MAIN GRID -->
+  <div class="main-grid">
+    <div>
+      <div class="sec-head">
+        <div class="sec-ttl" id="cards-ttl">Predicted Civic Impact</div>
+        <div class="sec-sub">Tap any card for affected areas &amp; deployment plan</div>
+      </div>
+      <div class="cards" id="cards"></div>
+    </div>
+    <div class="side">
+      <!-- Bulletin panel -->
+      <div class="panel">
+        <div class="panel-head">
+          <div class="ico">AI</div>
+          <div class="t" id="blt-ttl">Emergency Bulletin</div>
+          <!-- ══ NEW: HINDI TOGGLE ══ -->
+          <button class="blt-act-btn" onclick="toggleLang()" id="lang-btn" title="Switch to Hindi" style="padding:4px 10px;font-size:11px">हि</button>
+        </div>
+        <div class="panel-body">
+          <div class="bulletin-txt" id="blt">Analysing…</div>
+          <!-- ══ NEW: WHATSAPP SHARE ══ -->
+          <div class="blt-actions">
+            <button class="blt-act-btn" onclick="shareBulletin()">Share on WhatsApp</button>
+          </div>
+        </div>
+      </div>
+      <!-- Live feed panel -->
+      <div class="panel">
+        <div class="panel-head">
+          <div class="ico" style="background:var(--accent-600)">◉</div>
+          <div class="t">Live Citizen Reports</div>
+        </div>
+        <div class="panel-body" style="padding:0 18px">
+          <div class="feed" id="feed"></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="footer">
+    <div class="foot-b">Area<em>Pulse</em> CivicAlert</div>
+    <div class="foot-links">
+      <a href="#">Privacy</a><a href="#">Terms</a><a href="#">Support</a>
+      <span id="upd2"></span>
+    </div>
+  </div>
+</div>
+</div>
+
+<!-- ══ DETAIL ══ -->
+<div id="detail-page" class="page">
+  <div class="det-hdr">
+    <button class="back" onclick="showDash()">← Back</button>
+    <div>
+      <div class="t" id="det-title">—</div>
+      <div class="s" id="det-sub">—</div>
+    </div>
+    <span class="det-refresh" id="det-refresh">—</span>
+  </div>
+  <div class="det-body">
+    <!-- Main: area list -->
+    <div class="det-main">
+      <div class="sec-head">
+        <div class="sec-ttl">Areas — sorted by risk</div>
+        <span class="det-refresh" id="det-refresh2">just now</span>
+      </div>
+      <div id="det-timeline"></div>
+    </div>
+    <!-- Side: weather + stats + explanation + rec + chat -->
+    <div class="det-side">
+      <div class="det-sec">
+        <div class="det-sec-l">Location</div>
+        <div class="mini-map"><div id="det-map"></div></div>
+        <div id="det-fire-stations"></div>
+      </div>
+      <div class="det-sec">
+        <div class="stat-row"><span class="stat-l">Temperature</span><span class="stat-v acc" id="det-temp">—</span></div>
+        <div class="stat-row"><span class="stat-l">Rain now</span><span class="stat-v" id="det-rain">—</span></div>
+        <div class="stat-row"><span class="stat-l">Forecast 6h</span><span class="stat-v" id="det-fcst">—</span></div>
+        <div class="stat-row"><span class="stat-l">Risk tier</span><span class="stat-v" id="det-rlevel">—</span></div>
+        <div class="stat-row"><span class="stat-l">ML Confidence</span><span class="stat-v acc" id="det-conf">—</span></div>
+        <div class="conf-bar"><div class="conf-fill" id="det-conf-bar" style="width:0"></div></div>
+      </div>
+      <!-- ══ NEW: AI EXPLANATION ══ -->
+      <div class="det-sec" id="explain-sec" style="display:none">
+        <div class="det-sec-l">Why this risk? <span class="rec-ai">AI</span></div>
+        <div id="explain-content"></div>
+      </div>
+      <div class="det-sec">
+        <div class="rec-box">
+          <div class="rec-l">AI Recommendation <span class="rec-ai">AI</span></div>
+          <div class="rec-txt" id="rec-txt">Analysing…</div>
+          <button class="rec-btn">Accept &amp; Dispatch</button>
+        </div>
+      </div>
+      <div class="chat">
+        <div class="chat-head">
+          <div class="ai">AI</div>
+          <div class="t">Ask AreaPulse AI</div>
+          <div class="st">online</div>
+        </div>
+        <div class="chat-msgs" id="chat-msgs"></div>
+        <div class="chat-suggest" id="chat-suggest"></div>
+        <div class="chat-input-row">
+          <input type="text" id="chat-inp" placeholder="Ask about this hazard…">
+          <button onclick="sendChat()">Send</button>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
+<script>
+// ══ GLOBALS ══
+const g = id => document.getElementById(id);
+let D = null, _sim = 0, MODE = 'civic', _curLabel = null, _epopTarget = null;
+let _lang = 'en', _dept = 'All', PREV_D = null;
+let _cdTick = null, _chatMsgs = [], _detMap = null, _detCircles = [];
+
+// ══ LABEL CONFIG ══
+const LD = {
+  label_flood:           {name:'Flood Risk',        emoji:'🌊',dept:'DJB',            threat:'Waterlogging + drain failure'},
+  label_pothole_worsen:  {name:'Pothole Damage',     emoji:'🕳️',dept:'PWD',            threat:'Road deterioration'},
+  label_sewage_overflow: {name:'Sewage Overflow',    emoji:'💧',dept:'DJB',            threat:'Drain backup + health risk'},
+  label_garbage_flood:   {name:'Garbage Flood',      emoji:'🗑️',dept:'MCD',            threat:'Solid waste blockage'},
+  label_elec_hazard:     {name:'Electrical Hazard',  emoji:'⚡',dept:'BSES',           threat:'Grid overload + wire failure'},
+  label_fire:            {name:'Fire Risk',           emoji:'🔥',dept:'Fire Service',   threat:'Ignition + spread risk'},
+};
+const RISK_THRESHOLD = 15;
+const AREA_POP = {
+  'Chandni Chowk':150000,'Rohini':220000,'Dwarka':180000,'Karol Bagh':90000,
+  'Lajpat Nagar':70000,'Sadar Bazar':100000,'Paharganj':80000,'Shahdara':140000,
+  'Okhla':110000,'Mayur Vihar':95000,'Connaught Place':50000,'Hauz Khas':60000,
+  'Saket':75000,'Janakpuri':100000,'Pitampura':85000,'Wazirpur':65000,
+  'Nizamuddin':55000,'Vasant Kunj':70000,'Nehru Place':60000,'Defence Colony':40000,
+};
+
+// ══ HELPERS ══
+function riskClass(s){return s>=75?'crit':s>=50?'high':s>=25?'med':'low';}
+function tier(s){return s>=75?'Critical':s>=50?'High':s>=25?'Moderate':'Low';}
+function alertLevel(s){return s>=75?'Emergency':s>=50?'Warning':s>=25?'Watch':'Forecast';}
+function fillColor(s){
+  if(MODE==='fire')return s>=75?'#B91C1C':s>=50?'#DC2626':s>=25?'#E5484D':'#FCA5A5';
+  return s>=75?'#175CD3':s>=50?'#1570EF':s>=25?'#2E90FA':'#A9CDF7';
+}
+function textColor(s){
+  if(MODE==='fire')return s>=75?'#B91C1C':s>=50?'#DC2626':s>=25?'#E5484D':'#94A3B8';
+  return s>=75?'#175CD3':s>=50?'#1570EF':s>=25?'#2E90FA':'#94A3B8';
+}
+function areaScore(a,label){
+  return label==='label_fire'?(a.fire_score!=null?a.fire_score:(a.scores?.label_fire||0)):(a.scores?.[label]||0);
+}
+function countAreas(label){return D?D.areas.filter(a=>areaScore(a,label)>=RISK_THRESHOLD).length:0;}
+function peakScore(label){return D?Math.max(0,...D.areas.map(a=>areaScore(a,label))):0;}
+function fmtNum(n){return n>=1000?Math.round(n/1000*10)/10+'k':n.toString();}
+function peopleAtRisk(label){
+  if(!D)return 0;
+  return D.areas.filter(a=>areaScore(a,label)>=RISK_THRESHOLD)
+    .reduce((s,a)=>s+Math.round((AREA_POP[a.area]||80000)*(areaScore(a,label)/100)*0.4),0);
+}
+
+// ══ LOADER ══
+const _STEPS=['Waking server…','Fetching live weather…','Loading civic issues…','Running ML model…','Scoring risk factors…','Generating bulletin…'];
+let _st=null;
+function showLoad(){g('loader').classList.add('on');let i=0;g('loader-step').textContent='AreaPulse CivicAlert';g('loader-status').textContent=_STEPS[0];_st=setInterval(()=>{i=Math.min(i+1,_STEPS.length-1);g('loader-status').textContent=_STEPS[i];},4000);}
+function hideLoad(){clearInterval(_st);g('loader').classList.remove('on');g('rbtn').disabled=false;}
+
+// ══ FETCH ══
+let USER_LAT=null,USER_LNG=null;
+async function run(force=true){
+  g('rbtn').disabled=true;showLoad();
+  if(!USER_LAT&&navigator.geolocation){
+    await new Promise(res=>navigator.geolocation.getCurrentPosition(p=>{USER_LAT=p.coords.latitude;USER_LNG=p.coords.longitude;res();},()=>res(),{timeout:4000}));
+  }
+  const payload={force_refresh:true,...(USER_LAT?{lat:USER_LAT,lng:USER_LNG}:{}),...(_sim?{rain_override_mm:_sim}:{})};
+  let data=null,err='';
+  for(let attempt=0;attempt<=2;attempt++){
+    if(attempt>0){g('loader-status').textContent=`Retry ${attempt}/2…`;await new Promise(r=>setTimeout(r,2500));}
+    try{
+      const ctrl=new AbortController();const tid=setTimeout(()=>ctrl.abort(),35000);
+      const r=await fetch('/api/predict-for-officer',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(payload),signal:ctrl.signal});
+      clearTimeout(tid);
+      if(!r.ok)throw new Error('HTTP '+r.status);
+      data=await r.json();
+      if(data&&data.error){err=data.error;data=null;continue;}
+      break;
+    }catch(e){err=e.name==='AbortError'?'Request timed out':'Network error: '+e.message;data=null;}
+  }
+  hideLoad();
+  if(data){PREV_D=D;D=data;renderAll();return;}
+  g('h-ttl').textContent='Connection issue';g('h-sub').textContent=err+' — click Refresh.';
+}
+
+// ══ RENDER ALL ══
+function renderAll(){
+  if(!D)return;
+  const w=D.weather||{},a=D.aqi||null;
+  const isNow=(w.storm_now||w.curr_rain>2||w.thunder_now);
+  const isFcst=(!isNow&&(w.weather_coming||w.max_3h_rain>3||w.thunder_soon));
+
+  // Hero
+  const chips=[];
+  const topRisk=[...D.areas].sort((a,b)=>b.overall_risk-a.overall_risk)[0];
+  if(topRisk)chips.push({t:'Top: '+topRisk.area+' · '+topRisk.overall_risk+'/100',a:topRisk.overall_risk>=65});
+  chips.push({t:w.storm_now?'Storm Now':w.weather_coming?'Storm Incoming':'Monitoring',a:w.storm_now||w.thunder_now});
+  chips.push({t:(D.areas.filter(x=>x.overall_risk>=RISK_THRESHOLD).length)+' areas at risk',a:false});
+  chips.push({t:D._model_active!==false?'ML Active':'Rule-based',a:false});
+  const fc=countAreas('label_fire');
+  if(fc>0)chips.push({t:'🔥 '+fc+' fire-risk area'+(fc>1?'s':''),a:true});
+  g('h-chips').innerHTML=chips.map(c=>'<span class="hchip'+(c.a?' alert':'')+'">'+c.t+'</span>').join('');
+
+  g('h-ttl').innerHTML=isNow?'<b>Active event</b> — live data':isFcst?'<b>Storm incoming</b> — forecast mode':'Monitoring Delhi · ML Active';
+  g('h-sub').textContent=D.areas.length+' areas scored · '+D.issues_analysed+' issues analysed'+(USER_LAT?' · your location':' · Delhi centre');
+  g('wx-t').textContent=Math.round(w.curr_temp||0);
+  g('wx-cond').textContent=(w.current_condition||'')+(w.curr_temp>=44?' · EXTREME HEAT':w.curr_temp>=40?' · HEATWAVE':'');
+  g('wx-r').textContent=(w.curr_rain||0)+'mm';
+  g('wx-6').textContent=(w.rain_next_6h!=null?w.rain_next_6h:'—')+'mm';
+  g('wx-a').textContent=(a&&a.aqi)?a.aqi:'—';
+
+  const now=new Date(),hhmm=now.getHours()+':'+String(now.getMinutes()).padStart(2,'0')+' IST';
+  g('sync').textContent='Synced '+hhmm;g('upd2').textContent='Synced '+hhmm;
+  g('pred-meta').textContent='Updated '+hhmm+' · '+D.issues_analysed+' issues';
+  g('pred-mode-txt').textContent=(MODE==='fire'?'Fire Command · ':'AI Prediction · ')+(isNow?'Live Now':isFcst?'Forecast':'Monitoring');
+  g('blt').textContent=D.ai_bulletin||'No bulletin available.';
+
+  buildStmt(D,w,isNow,isFcst);
+  buildCards();
+  buildFeed(D.areas);
+  checkEmergency(w,isNow,isFcst);
+  updateDeployCountdown();
+  updateWhatChanged();
+
+  // Alert strip
+  if(w.storm_now||w.thunder_now||w.thunder_soon){
+    const s=g('strip');s.classList.add('on');
+    g('st-ttl').textContent=w.storm_now?'STORM ACTIVE':w.thunder_now?'THUNDER NOW':'STORM INCOMING';
+    g('st-sub').textContent=w.current_condition||'Severe weather';
+    if(topRisk){g('st-p1').textContent=topRisk.area;g('st-p2').textContent=topRisk.overall_risk+'/100';}
+  }else{g('strip').classList.remove('on');}
+}
+
+// ══ PREDICTION STATEMENT ══
+function buildStmt(d,w,isNow,isFcst){
+  let s='';
+  if(MODE==='fire'){
+    const fc=countAreas('label_fire'),peak=peakScore('label_fire');
+    const topFire=[...d.areas].sort((a,b)=>areaScore(b,'label_fire')-areaScore(a,'label_fire'))[0];
+    if(fc>0)s='<b>'+fc+' area'+(fc>1?'s':'')+' flagged for fire risk</b> (peak '+peak+'/100). Highest: <b>'+(topFire?topFire.area:'—')+'</b>. Fire teams should pre-position.';
+    else if(w.curr_temp>=40)s='Heatwave '+w.curr_temp+'°C raises baseline ignition risk. No area above threshold — monitoring.';
+    else s='No active fire threats. Dry-season baseline monitoring across '+d.areas.length+' areas.';
+    g('pred-stmt').innerHTML=s;return;
+  }
+  const top=Object.keys(LD).filter(l=>l!=='label_fire').map(l=>({l,s:peakScore(l)})).sort((a,b)=>b.s-a.s)[0];
+  if(isNow){
+    if(w.has_thunder)s='<b>Thunderstorm</b> active now. '+(d.total_at_risk||0)+' areas at immediate risk.';
+    else if(w.curr_rain>15)s='Heavy rain <b>'+w.curr_rain+'mm/hr</b> now. Open-drainage areas will waterlog within 15–30 min.';
+    else if(w.curr_rain>0)s='Rain active now. Open potholes and sewage issues at elevated risk.';
+    else if(w.wind_hazard)s='High winds <b>'+w.curr_gust+'km/h</b>. Electrical infrastructure and trees at immediate risk.';
+    else if(w.curr_temp>=40)s='<b>Heatwave '+w.curr_temp+'°C</b>. Aged wiring faces fire and grid-overload risk. DISCOM + Fire Service should pre-position.';
+    else s=(w.current_condition||'Active conditions')+' — monitoring '+d.areas.length+' areas · '+d.issues_analysed+' open issues.';
+  }else if(isFcst){
+    const rain=w.max_3h_rain||0,temp=w.max_temp_24h||w.curr_temp;
+    if(w.thunder_soon)s='AI predicts <b>thunderstorm at '+(w.worst_rain_time||'later')+'</b>. Flood + sewage risk high — DJB should deploy before it arrives.';
+    else if(rain>20)s='AI predicts <b>heavy rain ('+rain+'mm) at '+(w.worst_rain_time||'later')+'</b>. Clear drains now.';
+    else if(rain>2)s='AI predicts <b>rain ('+rain+'mm) at '+(w.worst_rain_time||'later')+'</b>. Pothole + sewage risk in areas with open issues.';
+    else if(temp>=40)s='AI predicts <b>heatwave '+temp+'°C</b>. Electrical + fire risk highest in aged-infrastructure areas.';
+    else s='Forecast: '+(w.forecast_summary||'conditions incoming')+'. Predicting causes across '+d.issues_analysed+' open issues.';
+  }else{
+    s=top&&top.s>0?'Weather clear, but AI still predicts causes: top concern <b>'+(LD[top.l]?.name)+'</b> (peak '+top.s+') from open infrastructure issues across '+d.issues_analysed+' reports.':
+     'Weather clear. '+d.issues_analysed+' open civic issues monitored at baseline vulnerability.';
+  }
+  g('pred-stmt').innerHTML=s;
+}
+
+// ══ BUILD CARDS ══
+function buildCards(){
+  const labels=MODE==='fire'?['label_fire','label_elec_hazard','label_garbage_flood']:Object.keys(LD);
+  const ranked=labels.map(l=>({l,score:peakScore(l),count:countAreas(l)})).sort((a,b)=>b.score-a.score);
+  // Department filter
+  const filtered=_dept==='All'?ranked:ranked.filter(r=>LD[r.l]?.dept===_dept);
+  g('cards-ttl').textContent=MODE==='fire'?'Fire & Ignition Risk':'Predicted Civic Impact';
+
+  g('cards').innerHTML=filtered.map(({l,score,count})=>{
+    const info=LD[l],rc=riskClass(score),isFire=l==='label_fire';
+    const topAreas=D.areas.filter(a=>areaScore(a,l)>=RISK_THRESHOLD).sort((a,b)=>areaScore(b,l)-areaScore(a,l)).slice(0,3);
+    const ppl=peopleAtRisk(l);
+    // Delta vs previous prediction
+    let deltaHtml='';
+    if(PREV_D){
+      const prevPeak=Math.max(0,...PREV_D.areas.map(a=>areaScore(a,l)));
+      const delta=score-prevPeak;
+      if(Math.abs(delta)>=5){
+        const cls=delta>0?'up':'dn';
+        deltaHtml='<span class="card-delta '+cls+'">'+(delta>0?'↑':'↓')+Math.abs(delta)+'</span>';
+      }
+    }
+    const alevel=alertLevel(score);
+    const alevelCls='alevel alevel-'+alevel.toLowerCase();
+    return '<div class="card '+(isFire?'fire-card':'')+'" data-label="'+l+'" onclick="showDetail(this.dataset.label)">'
+      +'<div class="card-vis"><div class="emoji">'+info.emoji+'</div></div>'
+      +'<div class="card-body">'
+      +'<div class="card-row">'
+      +'<div class="card-score-wrap"><div class="card-score">'+score+'<span class="s">/100</span></div>'+deltaHtml+'</div>'
+      +'<div style="display:flex;flex-direction:column;align-items:flex-end;gap:4px">'
+      +'<span class="card-badge badge-'+rc+'">'+tier(score)+'</span>'
+      +'<span class="'+alevelCls+'">'+alevel+'</span>'
+      +'</div>'
+      +'</div>'
+      +'<div class="card-name">'+info.name+'</div>'
+      +'<div class="card-dept">'+info.dept+'</div>'
+      +(ppl>0?'<div class="card-ppl">~<b>'+fmtNum(ppl)+'</b> people at risk</div>':'')
+      +'<div class="card-bar"><div class="fill" style="width:'+score+'%;background:'+fillColor(score)+'"></div></div>'
+      +'<div class="card-tags">'
+      +(topAreas.length?topAreas.map(a=>'<span class="tag hot">'+a.area+'</span>').join(''):'<span class="tag">'+count+' area'+(count!==1?'s':'')+' monitored</span>')
+      +'</div>'
+      +'<div class="card-cta">'+count+' area'+(count!==1?'s':'')+' affected<span class="arw">→</span></div>'
+      +'</div></div>';
+  }).join('');
+
+  if(!filtered.length){
+    g('cards').innerHTML='<div style="padding:24px;text-align:center;color:var(--faint);font-size:13px">No hazards match this department filter.</div>';
+  }
+}
+
+// ══ FEED ══
+function buildFeed(areas){
+  const el=g('feed');const iss=[];
+  areas.forEach(a=>(a.affected_issues||[]).forEach(i=>{if(i.id)iss.push({...i,area:a.area});}));
+  const recent=iss.sort((a,b)=>(b.id||0)-(a.id||0)).slice(0,7);
+  if(!recent.length){el.innerHTML='<div style="padding:18px;text-align:center;font-size:12px;color:var(--faint)">No recent reports</div>';return;}
+  const srcs=['AR','WA','MP'],cls=['','wa','mp'];
+  el.innerHTML=recent.map((i,ix)=>{
+    const fire=i.tag==='fire'||i.tag==='electricity'||/spark|wire|transformer|burn|smoke|flame/i.test(i.description||'');
+    const mins=[14,31,58,94,127,163,201][ix]||60;
+    return '<div class="feed-item '+(fire?'fire':'')+'">'
+      +'<div class="feed-src '+cls[ix%3]+'">'+srcs[ix%3]+'</div>'
+      +'<div class="feed-body">'
+      +'<div class="feed-issue">'+(i.description||i.tag+' issue').slice(0,44)+'…'
+      +'<span class="feed-sev '+(i.severity==='high'?'fs-hi':'fs-med')+'">'+(i.severity==='high'?'High':'Med')+'</span>'
+      +(fire?'<span class="feed-fire">🔥</span>':'')
+      +'</div>'
+      +'<div class="feed-meta">#AP-'+i.id+' · '+i.tag+' · '+i.area+' · '+mins+'m ago</div>'
+      +'</div></div>';
+  }).join('');
+}
+
+// ══ EMERGENCY POPUP ══
+function checkEmergency(w,isNow,isFcst){
+  const fc=countAreas('label_fire'),firePeak=peakScore('label_fire');
+  if(firePeak>=60){
+    const top=[...D.areas].sort((a,b)=>areaScore(b,'label_fire')-areaScore(a,'label_fire'))[0];
+    showEpop('🔥','WILDFIRE THREAT DETECTED',fc+' area'+(fc>1?'s':'')+' at high fire risk — '+(top?top.area:'')+' peak '+firePeak+'/100.','View Fire Command','label_fire');
+  }else if(w.has_thunder){
+    showEpop('⛈','THUNDERSTORM ACTIVE',w.current_condition+' — '+(D.total_at_risk||0)+' areas at immediate risk.','View flood areas','label_flood');
+  }else if(isFcst&&w.thunder_soon){
+    showEpop('⛈','THUNDERSTORM INCOMING','AI predicts thunderstorm at '+(w.worst_rain_time||'soon')+'. Pre-position drainage & electrical teams.','View flood areas','label_flood');
+  }else{closeEpop();}
+}
+function showEpop(ic,t,s,btn,target){g('ep-ic').textContent=ic;g('ep-t').textContent=t;g('ep-s').textContent=s;g('ep-btn').textContent=btn;_epopTarget=target;g('epop').classList.add('on');}
+function closeEpop(){g('epop').classList.remove('on');}
+function epopAction(){if(_epopTarget==='label_fire'&&MODE!=='fire')toggleFire();if(_epopTarget)showDetail(_epopTarget);closeEpop();}
+
+// ══ FIRE TOGGLE ══
+function toggleFire(){
+  MODE=MODE==='fire'?'civic':'fire';
+  document.body.setAttribute('data-mode',MODE);
+  g('ft-label').textContent=MODE==='fire'?'Exit Fire Mode':'Fire Command';
+  g('blt-ttl').textContent=MODE==='fire'?'Fire Command Bulletin':'Emergency Bulletin';
+  if(D)renderAll();showDash();
+}
+
+// ══ SIM ══
+function setSim(mm,btn){
+  _sim=mm;
+  document.querySelectorAll('.sbtn').forEach(b=>b.classList.remove('on'));
+  btn.classList.add('on');
+  run();
+}
+
+// ══ DEPT FILTER (new) ══
+function setDept(dept,btn){
+  _dept=dept;
+  document.querySelectorAll('.dbtn').forEach(b=>b.classList.remove('on'));
+  btn.classList.add('on');
+  if(D)buildCards();
+}
+
+// ══ DEPLOY COUNTDOWN (new) ══
+function updateDeployCountdown(){
+  if(!D||!D.areas.length)return;
+  const top=D.areas.slice().sort((a,b)=>b.overall_risk-a.overall_risk)[0];
+  if(top.overall_risk<25){g('deploy-strip').style.display='none';return;}
+  const info=LD[top.top_risk||'label_flood']||{dept:'Response team'};
+  const tti=(top.time_to_impact_mins||60)-30;
+  const deployBy=new Date(Date.now()+tti*60000);
+  const hhmm=deployBy.getHours()+':'+String(deployBy.getMinutes()).padStart(2,'0');
+  g('deploy-label-txt').innerHTML='Deploy <b>'+info.dept+'</b> to <b>'+top.area+'</b> by';
+  g('deploy-by-time').textContent=hhmm;
+  g('deploy-strip').style.display='';
+  clearInterval(_cdTick);
+  let secs=Math.max(0,tti*60);
+  function tick(){
+    if(secs>0)secs--;
+    const h=Math.floor(secs/3600),m=Math.floor((secs%3600)/60),s=secs%60;
+    const txt=secs<=0?'— NOW':h>0?'— '+h+'h '+m+'m':'— '+m+'m '+String(s).padStart(2,'0')+'s';
+    const el=g('deploy-cdown');if(el)el.textContent=txt;
+  }
+  tick();_cdTick=setInterval(tick,1000);
+}
+
+// ══ WHAT CHANGED (new) ══
+function updateWhatChanged(){
+  if(!PREV_D){g('what-changed').style.display='none';return;}
+  const changes=[];
+  D.areas.forEach(area=>{
+    const prev=PREV_D.areas.find(a=>a.area===area.area);if(!prev)return;
+    const delta=area.overall_risk-prev.overall_risk;
+    if(Math.abs(delta)>=10)changes.push({area:area.area,delta});
+  });
+  if(!changes.length){g('what-changed').style.display='none';return;}
+  const txt=changes.slice(0,3).map(c=>{
+    const cls=c.delta>0?'delta-up':'delta-dn';
+    return c.area+' <span class="'+cls+'">'+(c.delta>0?'↑':'↓')+Math.abs(c.delta)+'</span>';
+  }).join(' · ');
+  g('what-changed').innerHTML='Since last refresh: '+txt;
+  g('what-changed').style.display='';
+}
+
+// ══ WHATSAPP SHARE (new) ══
+function shareBulletin(){
+  if(!D)return;
+  const blt=g('blt').textContent;
+  const top=D.areas.slice().sort((a,b)=>b.overall_risk-a.overall_risk)[0];
+  const tti=top.time_to_impact_mins||60;
+  const msg='[AreaPulse Alert] '+blt+'\n\nPriority: '+top.area+' ('+top.overall_risk+'/100)\nAct within: '+Math.round(tti/60)+'h\n'+(new Date().toLocaleString('en-IN'));
+  window.open('https://wa.me/?text='+encodeURIComponent(msg),'_blank');
+}
+
+// ══ HINDI TOGGLE (new) ══
+function toggleLang(){
+  _lang=_lang==='en'?'hi':'en';
+  const btn=g('lang-btn');
+  btn.textContent=_lang==='en'?'हि':'EN';
+  btn.classList.toggle('lang-active',_lang==='hi');
+  if(!D)return;
+  // Re-request with language hint via groq prompt modification
+  // For now, append a note to the bulletin indicating Hindi mode
+  if(_lang==='hi'){
+    const blt=g('blt').textContent;
+    g('blt').textContent='[Hindi mode — regenerating bulletin...]';
+    // Try fetching with lang param; falls back to existing bulletin if unsupported
+    fetch('/api/predict-for-officer',{method:'POST',headers:{'Content-Type':'application/json'},
+      body:JSON.stringify({lang:'hi',...(USER_LAT?{lat:USER_LAT,lng:USER_LNG}:{}),...(_sim?{rain_override_mm:_sim}:{})})})
+      .then(r=>r.json()).then(d=>{if(d.ai_bulletin)g('blt').textContent=d.ai_bulletin;else g('blt').textContent=blt;})
+      .catch(()=>g('blt').textContent=blt);
+  }else if(D){
+    g('blt').textContent=D.ai_bulletin||'No bulletin available.';
+  }
+}
+
+// ══ AI EXPLANATION (new) ══
+function buildExplanation(topArea,label){
+  if(!topArea||!D){g('explain-sec').style.display='none';return;}
+  const w=D.weather||{};
+  const factors=[];
+  const score=areaScore(topArea,label);
+  if(score>=75)factors.push({ico:'🔴',txt:'Critical risk threshold exceeded'});
+  const rain=w.curr_rain||w.max_3h_rain||0;
+  if(rain>20)factors.push({ico:'🌧',txt:'Heavy rain: '+rain+'mm/hr now'});
+  else if(rain>5)factors.push({ico:'🌦',txt:'Moderate rain: '+rain+'mm/hr'});
+  if((topArea.open_issues||0)>3)factors.push({ico:'📋',txt:(topArea.open_issues)+' open issues filed'});
+  if(topArea.drain_quality&&(topArea.drain_quality==='None'||topArea.drain_quality==='Poor'))
+    factors.push({ico:'⚠️',txt:'Drainage quality: '+topArea.drain_quality});
+  if(w.curr_temp>=40)factors.push({ico:'🌡',txt:'Heatwave: '+w.curr_temp+'°C'});
+  if(w.thunder_now||w.thunder_soon)factors.push({ico:'⛈',txt:'Active thunderstorm'});
+  if((topArea.time_to_impact_mins||999)<=30)factors.push({ico:'⏰',txt:'Impact expected in < 30 minutes'});
+  if(topArea.fire_causes&&topArea.fire_causes.length)
+    topArea.fire_causes.slice(0,2).forEach(c=>factors.push({ico:'🔥',txt:c}));
+  if(!factors.length)factors.push({ico:'ℹ️',txt:'Multiple risk factors combined'});
+  g('explain-content').innerHTML=factors.map(f=>'<div class="explain-row"><span class="explain-ico">'+f.ico+'</span><span>'+f.txt+'</span></div>').join('');
+  g('explain-sec').style.display='';
+}
+
+// ══ DETAIL PAGE ══
+function showDetail(label){
+  if(!D)return;_curLabel=label;
+  const info=LD[label]||{name:label,dept:'—',threat:'—',emoji:'📍'},w=D.weather||{};
+  const isFire=label==='label_fire';
+  g('det-title').textContent=info.name;g('det-sub').textContent=info.dept+' · '+(info.threat||'—');
+  g('det-refresh').textContent='Refreshed just now';g('det-refresh2').textContent='just now';
+  g('det-temp').textContent=(w.curr_temp||0)+'°C';
+  g('det-rain').textContent=(w.curr_rain||0)+'mm/hr';
+  g('det-fcst').textContent=(w.rain_next_6h||0)>0?'+'+(w.rain_next_6h)+'mm':'Stable';
+  const peak=peakScore(label);
+  const tierTxt=peak>=75?'TIER 1 SEVERE':peak>=50?'TIER 2 HIGH':peak>=25?'TIER 3 MODERATE':'LOW';
+  g('det-rlevel').innerHTML='<span class="pill" style="background:'+(peak>=25?'var(--accent-50)':'var(--subtle)')+';color:'+textColor(peak)+'">'+tierTxt+'</span>';
+  const conf=Math.round(70+peak*0.28);g('det-conf').textContent=conf+'%';g('det-conf-bar').style.width=conf+'%';
+  g('rec-txt').textContent=isFire
+    ?'Dispatch nearest fire unit to highest-scoring areas. Cut power to affected feeders via DISCOM before crews arrive. Clear fuel/LPG within 50m radius.'
+    :'Deploy additional '+info.dept+' resources to highest-scoring areas first. Current conditions are accelerating infrastructure stress in aged clusters.';
+
+  const areas=D.areas.filter(a=>areaScore(a,label)>=RISK_THRESHOLD).sort((a,b)=>areaScore(b,label)-areaScore(a,label));
+  const t0=areas.filter(a=>a.time_to_impact_mins<=30);
+  const t1=areas.filter(a=>a.time_to_impact_mins>30&&a.time_to_impact_mins<=90);
+  const t2=areas.filter(a=>a.time_to_impact_mins>90);
+  const monitor=D.areas.filter(a=>areaScore(a,label)<RISK_THRESHOLD).slice(0,6);
+
+  const row=(a,mode)=>{
+    const s=areaScore(a,label),rc=riskClass(s);
+    const tags=(a.affected_issues||[]).slice(0,3).map(i=>'<span class="tag '+(i.severity==='high'?'hi':'')+'">'+i.tag.replace('_',' ')+'</span>').join('');
+    const tti=a.time_to_impact_mins&&a.time_to_impact_mins<999?'~'+Math.round(a.time_to_impact_mins)+'m':'Monitor';
+    // Delta vs prev
+    let deltaHtml='';
+    if(PREV_D){
+      const prev=PREV_D.areas.find(x=>x.area===a.area);
+      if(prev){const d=s-areaScore(prev,label);if(Math.abs(d)>=5)deltaHtml='<span class="row-delta '+(d>0?'up':'dn')+'">'+(d>0?'↑':'↓')+Math.abs(d)+'</span>';}
+    }
+    // People at risk per area
+    const ppl=Math.round((AREA_POP[a.area]||80000)*(s/100)*0.4);
+    return '<div class="det-row">'
+      +'<div class="det-bar-wrap">'
+      +'<div class="det-area-name">'+a.area+deltaHtml+'<span style="font-size:11px;color:var(--faint);font-weight:400;margin-left:2px">~'+fmtNum(ppl)+' at risk</span></div>'
+      +'<div class="det-bar"><div class="det-bar-fill" style="width:'+s+'%;background:'+fillColor(s)+'"></div></div>'
+      +(tags?'<div class="det-tags">'+tags+'</div>':'')
+      +'</div>'
+      +'<div style="text-align:right;flex-shrink:0;min-width:52px">'
+      +'<div class="det-score">'+s+'</div>'
+      +'<div class="det-tti">'+tti+'</div>'
+      +'</div></div>';
+  };
+
+  let html='';
+  if(t0.length){html+='<div class="band t0">Deploy now · 0–30 min · '+t0.length+' area'+(t0.length>1?'s':'')+'</div>';html+=t0.map(a=>row(a,'t0')).join('');}
+  if(t1.length){html+='<div class="band t1">Schedule · 30–90 min · '+t1.length+' area'+(t1.length>1?'s':'')+'</div>';html+=t1.map(a=>row(a,'t1')).join('');}
+  if(t2.length){html+='<div class="band t2">Monitor · 90+ min · '+t2.length+' area'+(t2.length>1?'s':'')+'</div>';html+=t2.map(a=>row(a,'t2')).join('');}
+  if(monitor.length){html+='<div class="band">At baseline · '+monitor.length+' areas</div>';html+=monitor.map(a=>row(a,'m')).join('');}
+  if(!html)html='<div style="padding:24px;text-align:center;color:var(--faint)">No areas above risk threshold.</div>';
+  g('det-timeline').innerHTML=html;
+
+  // AI explanation for top area
+  buildExplanation(areas[0]||D.areas[0],label);
+
+  // Mini map
+  if(typeof L!=='undefined'){
+    const mapEl=g('det-map');
+    if(!_detMap){_detMap=L.map(mapEl,{zoomControl:false}).setView([28.6139,77.2090],11);L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png',{attribution:'© OSM',opacity:.7}).addTo(_detMap);}
+    _detCircles.forEach(c=>c.remove());_detCircles=[];
+    const colors={Emergency:'#DC2626',Warning:'#D97706',Watch:'#2563EB',Forecast:'#9CA3AF'};
+    [...areas,...D.areas.filter(a=>areaScore(a,label)<RISK_THRESHOLD)].forEach(a=>{
+      if(!a.lat||!a.lng)return;
+      const s=areaScore(a,label),lvl=alertLevel(s);
+      const c=L.circle([a.lat,a.lng],{radius:600+s*8,color:colors[lvl],fillColor:colors[lvl],fillOpacity:.3,weight:.5}).addTo(_detMap);
+      c.bindPopup('<b>'+a.area+'</b><br>'+s+'/100 · '+lvl);
+      _detCircles.push(c);
+    });
+    if(areas.length){const top=areas[0];_detMap.setView([top.lat||28.6139,top.lng||77.2090],12);}
+    setTimeout(()=>_detMap.invalidateSize(),100);
+  }
+
+  // Fire stations
+  if(isFire&&areas.length){
+    const top=areas[0];
+    fetch('/api/fire-stations',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({lat:top.lat,lng:top.lng})})
+      .then(r=>r.json()).then(d=>{
+        const nearest=(d.nearest||[]).slice(0,3);
+        g('det-fire-stations').innerHTML=nearest.map(s=>'<div class="fs-item"><div class="fs-dot"></div><div><div class="fs-name">'+s.name+'</div><div class="fs-dist">'+(s.distance_km?s.distance_km+'km':'—')+'</div></div></div>').join('');
+      }).catch(()=>{});
+  }else{g('det-fire-stations').innerHTML='';}
+
+  // Chat suggestions
+  const sugg=['Why is '+((areas[0]||{}).area||'this area')+' high risk?','What should '+info.dept+' do first?','How many people are affected?'];
+  g('chat-suggest').innerHTML=sugg.map((s,i)=>'<button class="cs" data-q="'+s.replace(/"/g,'&quot;')+'" onclick="sendChatMsg(this.dataset.q)">'+s+'</button>').join('');
+  _chatMsgs=[];g('chat-msgs').innerHTML='<div class="msg ai">Ask me anything about this hazard or the affected areas.</div>';
+
+  // Show detail page
+  g('dash-page').classList.remove('on');g('detail-page').classList.add('on');
+  window.scrollTo(0,0);
+}
+
+// ══ NAV ══
+function showDash(){g('detail-page').classList.remove('on');g('dash-page').classList.add('on');window.scrollTo(0,0);}
+
+// ══ CHAT ══
+async function sendChat(){const inp=g('chat-inp');const q=inp.value.trim();if(!q)return;inp.value='';sendChatMsg(q);}
+async function sendChatMsg(q){
+  if(!D||!_curLabel)return;
+  _chatMsgs.push({role:'user',content:q});
+  const msgs=g('chat-msgs');
+  msgs.innerHTML+='<div class="msg user">'+q+'</div><div class="msg ai" id="typing">…</div>';
+  msgs.scrollTop=msgs.scrollHeight;
+  const ctx='You are AreaPulse AI. Label='+_curLabel+'. Top area='+((D.areas[0]||{}).area||'Delhi')+'. Score='+peakScore(_curLabel)+'/100. Weather: '+D.weather.curr_temp+'°C, rain '+D.weather.curr_rain+'mm/hr.';
+  try{
+    const r=await fetch('/api/ai-chat',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({messages:[{role:'system',content:ctx},..._chatMsgs]})});
+    const d=await r.json();const reply=d.reply||'Unable to get response.';
+    _chatMsgs.push({role:'assistant',content:reply});
+    const t=document.getElementById('typing');if(t)t.textContent=reply;
+  }catch(e){const t=document.getElementById('typing');if(t)t.textContent='AI offline. Check your GROQ_API_KEY.';}
+  msgs.scrollTop=msgs.scrollHeight;
+}
+
+// ══ INIT ══
+if(navigator.geolocation){
+  navigator.geolocation.getCurrentPosition(p=>{USER_LAT=p.coords.latitude;USER_LNG=p.coords.longitude;},()=>{},{ timeout:3000});
+}
+run();
+setInterval(()=>{if(!document.hidden&&g('dash-page').classList.contains('on'))run();},300000);
+</script>
+</body>
+</html>

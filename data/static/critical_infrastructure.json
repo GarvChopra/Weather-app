@@ -1,0 +1,166 @@
+{
+  "version": "1.0",
+  "description": "Critical infrastructure in Delhi \u2014 hospitals, schools, power substations, water plants. Used by CriticalInfrastructureWidget and ImpactEngine.",
+  "assets": [
+    {
+      "name": "AIIMS Delhi",
+      "type": "hospital",
+      "lat": 28.568,
+      "lng": 77.209,
+      "area": "Saket",
+      "beds": 2400
+    },
+    {
+      "name": "Safdarjung Hospital",
+      "type": "hospital",
+      "lat": 28.5687,
+      "lng": 77.2037,
+      "area": "Saket",
+      "beds": 1531
+    },
+    {
+      "name": "RML Hospital",
+      "type": "hospital",
+      "lat": 28.6239,
+      "lng": 77.2006,
+      "area": "Connaught Place",
+      "beds": 1530
+    },
+    {
+      "name": "GTB Hospital",
+      "type": "hospital",
+      "lat": 28.665,
+      "lng": 77.302,
+      "area": "Shahdara",
+      "beds": 1500
+    },
+    {
+      "name": "Lok Nayak Hospital",
+      "type": "hospital",
+      "lat": 28.6394,
+      "lng": 77.2321,
+      "area": "Chandni Chowk",
+      "beds": 2000
+    },
+    {
+      "name": "Deen Dayal Hospital",
+      "type": "hospital",
+      "lat": 28.662,
+      "lng": 77.115,
+      "area": "Hari Nagar",
+      "beds": 1200
+    },
+    {
+      "name": "Hindu Rao Hospital",
+      "type": "hospital",
+      "lat": 28.673,
+      "lng": 77.216,
+      "area": "Bara Hindu Rao",
+      "beds": 800
+    },
+    {
+      "name": "Rajiv Gandhi Superspeciality",
+      "type": "hospital",
+      "lat": 28.768,
+      "lng": 77.298,
+      "area": "Rohini",
+      "beds": 450
+    },
+    {
+      "name": "Maulana Azad Medical College",
+      "type": "school",
+      "lat": 28.639,
+      "lng": 77.231,
+      "area": "Chandni Chowk",
+      "students": 500
+    },
+    {
+      "name": "IIT Delhi",
+      "type": "school",
+      "lat": 28.5459,
+      "lng": 77.1927,
+      "area": "Hauz Khas",
+      "students": 8000
+    },
+    {
+      "name": "Rajghat Power Station",
+      "type": "power",
+      "lat": 28.6569,
+      "lng": 77.2496,
+      "area": "Chandni Chowk",
+      "capacity_mw": 135
+    },
+    {
+      "name": "Indraprastha Power",
+      "type": "power",
+      "lat": 28.627,
+      "lng": 77.295,
+      "area": "Nizamuddin",
+      "capacity_mw": 270
+    },
+    {
+      "name": "Pragati Power Station",
+      "type": "power",
+      "lat": 28.612,
+      "lng": 77.289,
+      "area": "Nizamuddin",
+      "capacity_mw": 330
+    },
+    {
+      "name": "Chandrawal WTP",
+      "type": "water",
+      "lat": 28.666,
+      "lng": 77.211,
+      "area": "Bara Hindu Rao",
+      "capacity_mld": 90
+    },
+    {
+      "name": "Wazirabad WTP",
+      "type": "water",
+      "lat": 28.71,
+      "lng": 77.251,
+      "area": "Burari",
+      "capacity_mld": 120
+    },
+    {
+      "name": "Bhagirathi WTP",
+      "type": "water",
+      "lat": 28.699,
+      "lng": 77.279,
+      "area": "Burari",
+      "capacity_mld": 100
+    },
+    {
+      "name": "Okhla WTP",
+      "type": "water",
+      "lat": 28.531,
+      "lng": 77.285,
+      "area": "Okhla",
+      "capacity_mld": 140
+    },
+    {
+      "name": "IGI Airport",
+      "type": "critical",
+      "lat": 28.5562,
+      "lng": 77.1,
+      "area": "Dwarka",
+      "note": "Major transit hub"
+    },
+    {
+      "name": "New Delhi Railway Stn",
+      "type": "critical",
+      "lat": 28.6421,
+      "lng": 77.2194,
+      "area": "Paharganj",
+      "note": "Major rail hub"
+    },
+    {
+      "name": "India Gate",
+      "type": "critical",
+      "lat": 28.6129,
+      "lng": 77.2295,
+      "area": "Connaught Place",
+      "note": "Emergency assembly point"
+    }
+  ]
+}

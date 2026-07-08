@@ -1,0 +1,7 @@
+/* Hazard Map Widget — ensure container has explicit height */
+[data-ap-widget="hazard-map"] {
+  min-height: 300px;
+  border-radius: 12px;
+  overflow: hidden;
+  border: 0.5px solid #d3d1c7;
+}
